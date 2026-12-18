@@ -80,6 +80,9 @@ def _assert_multiaxis_replay_matches(source, generated):
     assert source.rotary_angles == generated.rotary_angles
     assert len(source.motions) == len(generated.motions)
     for expected, actual in zip(source.motions, generated.motions, strict=True):
+        assert actual.tool == expected.tool
+        assert actual.feed == pytest.approx(expected.feed)
+        assert actual.move == expected.move
         _assert_matrix_matches(actual.start_tool_orientation, expected.start_tool_orientation)
         _assert_matrix_matches(actual.tool_orientation, expected.tool_orientation)
 

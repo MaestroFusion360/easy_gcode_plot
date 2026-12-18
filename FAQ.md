@@ -2070,9 +2070,9 @@ Stock simulation consumes the already resolved execution trace, including cycle 
 
 ### How do milling stock bounds and allowance work?
 
-The initial milling blank is a rectangular box. Automatic sizing uses cutting-motion bounds, cutter radius and machining allowance; its top is at the selected WCS Z0. The lower Z bound extends below the cutting trace. The allowance applies to the automatic suggestion; it does not add material above the WCS zero automatically.
+The initial automatic milling blank is a rectangular box. Automatic sizing uses cutting-motion bounds, cutter radius and machining allowance; its top is at the selected WCS Z0. The lower Z bound extends below the cutting trace. The allowance applies to the automatic suggestion; it does not add material above the WCS zero automatically.
 
-Manual sizing exposes X−/X+, Y−/Y+ and Z−/Z+ relative to the selected WCS origin. Set a positive Z+ to include material above zero for a facing operation. Each maximum must exceed its corresponding minimum. Manual dimensions are saved independently of turning stock settings. **Use automatic bounds** returns the dialog to the trajectory-derived suggestion. Inch display converts the dimensions; internal geometry uses millimetres.
+Manual sizing can use a rectangular **Box** or a **Cylinder** selected under **Stock shape**. Box sizing exposes X−/X+, Y−/Y+ and Z−/Z+ relative to the selected WCS origin. Cylinder sizing exposes the center X/Y relative to the WCS origin, diameter and the same Z−/Z+ bounds. Set a positive Z+ to include material above zero for a facing operation. Each maximum must exceed its corresponding minimum. Manual dimensions are saved independently of turning stock settings. **Use automatic bounds** returns the dialog to the trajectory-derived box suggestion. Inch display converts the dimensions; internal geometry uses millimetres.
 
 ### Which milling cutters and movements are supported?
 
@@ -2716,7 +2716,7 @@ The exported HTML report always uses a light theme. The Statistics dialog follow
 
 `batch` analyzes every discovered NC file under a directory and writes JSON/CSV reports.
 
-Add `--html C:\Reports\html` to save a separate statistics report with a tool selector and static XY/XZ SVG for each input, using the same API as single-file `analyze`. Subdirectories and full filenames are preserved; `--inches` changes report units. Without `--lang`, `.mpf/.spf` select SINUMERIK turning when native turning signatures are present, otherwise milling; other files keep the turning default. Explicit `--lang` overrides this for the whole batch.
+Add `--html C:\Reports\html` to save a separate statistics report with a tool selector and static XY/XZ SVG for each input, using the same API as single-file `analyze`. Subdirectories and full filenames are preserved; `--inches` changes report units. Without `--lang`, `.mpf/.spf` select SINUMERIK turning when native turning signatures are present, otherwise milling. H selects milling. FANUC files use turning signatures and default to milling when ambiguous. Explicit `--lang` overrides this for the whole batch.
 
 ```powershell
 .\easy_gcode_plot_cli.exe batch C:\Programs --lang fanuc_mill -o C:\Reports

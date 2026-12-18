@@ -60,14 +60,39 @@ def has_sinumerik_turning_signature(source: str) -> bool:
     return False
 
 
+def _is_fanuc_turning(cycle: bool, tool_pair: bool, xz_plane: bool, x: bool, z: bool) -> bool:
+    if cycle or (xz_plane and tool_pair):
+        return True
+    return bool((tool_pair or xz_plane) and x and z)
+
+
+def _fanuc_language(stream) -> str:
+    tool_pair = xz_plane = x = z = cycle = False
+    for line in stream:
+        code = strip_comments(re.sub(r'"[^"]*"', "", line)).upper()
+        if re.search(r"G0*96(?![\d.])", code):
+            return "fanuc_turn"
+        if re.search(r"(?:Y[+-]?\d|G0*(?:17|43)(?![\d.])|M0*6(?!\d))", code):
+            return "fanuc_mill"
+        cycle |= bool(re.search(r"G0*(?:71|72|76)(?![\d.])", code))
+        tool_pair |= bool(re.search(r"T\d{4}(?!\d)", code))
+        xz_plane |= bool(re.search(r"G0*18(?![\d.])", code))
+        x |= "X" in code
+        z |= "Z" in code
+    return "fanuc_turn" if _is_fanuc_turning(cycle, tool_pair, xz_plane, x, z) else "fanuc_mill"
+
+
 def language_for_path(path: str | Path, language: str | None = None) -> str:
     """Respect an explicit machine type, otherwise use the source container."""
     if language is not None:
         return language
-    if source_dialect_for_path(path) == SOURCE_DIALECT_SINUMERIK and Path(path).is_file():
-        if has_sinumerik_turning_signature(Path(path).read_text(encoding="utf-8", errors="replace")):
-            return "fanuc_turn"
-    return "fanuc_turn" if source_dialect_for_path(path) == SOURCE_DIALECT_FANUC else "fanuc_mill"
+    dialect = source_dialect_for_path(path)
+    if dialect == SOURCE_DIALECT_HEIDENHAIN or not Path(path).is_file():
+        return "fanuc_mill"
+    with Path(path).open(encoding="utf-8", errors="replace") as stream:
+        if dialect == SOURCE_DIALECT_SINUMERIK:
+            return "fanuc_turn" if has_sinumerik_turning_signature(stream.read()) else "fanuc_mill"
+        return _fanuc_language(stream)
 
 
 def sinumerik_initial_mode(source: str) -> str:

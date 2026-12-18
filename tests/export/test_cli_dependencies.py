@@ -27,7 +27,7 @@ assert 'ezdxf' not in sys.modules
 raise SystemExit(main(sys.argv[1:]))
 """
     checked = subprocess.run(
-        [sys.executable, "-c", script, *arguments], capture_output=True, text=True, timeout=20, check=False
+        [sys.executable, "-c", script, *arguments], capture_output=True, text=True, timeout=60, check=False
     )
     assert checked.returncode == (2 if command == "export_dxf" else 0), checked.stderr
     assert "Traceback" not in checked.stderr

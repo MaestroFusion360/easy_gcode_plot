@@ -57,6 +57,7 @@ class OpenDocument:
 # and its sampled points are restored through the existing publication path.
 _DOCUMENT_STATE = (
     "_simulation_bundle_path",
+    "_bundle_kinematics",
     "_simulation_bundle_version",
     "execution_result",
     "render_points",
@@ -84,6 +85,7 @@ _DOCUMENT_STATE = (
     "turnStockFrontAllowance",
     "turnStockFrontZ",
     "millingStockManual",
+    "millingStockCylinder",
     "millingStockAllowance",
     "millingStockResolution",
     "millingStockAccuracy",
@@ -292,6 +294,7 @@ class MainWindowDocumentsMixin:
         state = {name: getattr(self, name) for name in _DOCUMENT_STATE}
         state.update(
             _simulation_bundle_path=None,
+            _bundle_kinematics=None,
             _simulation_bundle_version=None,
             execution_result=None,
             render_points=[],
@@ -309,6 +312,7 @@ class MainWindowDocumentsMixin:
             _stock_manual_override=False,
             _stock_outline_use_configured=False,
             millingStockManual=False,
+            millingStockCylinder=False,
         )
         return state
 

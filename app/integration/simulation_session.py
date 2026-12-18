@@ -29,7 +29,7 @@ def forward_simulation(file, language, bundle, *, name=None):
     }
     socket.write((json.dumps(request) + "\n").encode())
     socket.flush()
-    if not socket.waitForReadyRead(5000):
+    if not socket.waitForReadyRead(15000):
         raise RuntimeError("The running simulator did not acknowledge the request")
     reply = bytes(socket.readAll()).decode().strip()
     socket.disconnectFromServer()

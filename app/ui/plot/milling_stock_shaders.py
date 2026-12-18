@@ -4,7 +4,7 @@ REMOVE = r"""#version 430
 layout(local_size_x=8, local_size_y=8) in;
 layout(rg32f, binding=0) uniform image2D stock;
 layout(std430, binding=0) readonly buffer Profile { vec2 profile[]; };
-uniform ivec2 first, last;
+uniform ivec2 first, last, gridMax;
 uniform vec2 pitch;
 uniform vec3 begin, end;
 uniform int profileCount, kind, rapid, reset;
@@ -115,7 +115,15 @@ float envelope(vec2 p, vec3 d) {
 void main() {
     ivec2 cell=first+ivec2(gl_GlobalInvocationID.xy);
     if(any(greaterThanEqual(cell,last))) return;
-    if(reset!=0) { imageStore(stock,cell,vec4(top,0,0,0)); return; }
+    if(reset!=0) {
+        float initialHeight=top;
+        if(reset==2) {
+            vec2 uv=2.0*vec2(cell)/vec2(gridMax)-1.0;
+            if(dot(uv,uv)>1.0) initialHeight=0.0;
+        }
+        imageStore(stock,cell,vec4(initialHeight,0,0,0));
+        return;
+    }
     vec2 old=imageLoad(stock,cell).rg;
     vec2 point=vec2(cell)*pitch;
     float height;

@@ -60,7 +60,8 @@ class MainWindowMillingStockMixin:
 
     def _milling_stock_bounds_changed(self, values):
         manual = bool(values.get("manual", True))
-        if manual != self.millingStockManual:
+        cylindrical = manual and bool(values.get("cylindrical", getattr(self, "millingStockCylinder", False)))
+        if manual != self.millingStockManual or cylindrical != getattr(self, "millingStockCylinder", False):
             return True
         pairs = [("allowance", "millingStockAllowance"), ("resolution", "millingStockResolution")]
         if manual:
@@ -100,7 +101,7 @@ class MainWindowMillingStockMixin:
         return dict(result.wcs_offsets).get(code, (0.0, 0.0, 0.0))
 
     def millingStockDialogSpec(self, *, force_auto=False):
-        """Return saved WCS box or the current trajectory-derived suggestion."""
+        """Return saved WCS stock or the current trajectory-derived suggestion."""
         if getattr(self, "millingStockManual", False) and not force_auto:
             ox, oy, oz = self.millingStockOrigin()
             return MillingStockSpec(
@@ -111,6 +112,7 @@ class MainWindowMillingStockMixin:
                 self.millingStockZMinus + oz,
                 self.millingStockZPlus + oz,
                 self.millingStockResolution,
+                cylindrical=getattr(self, "millingStockCylinder", False),
             )
         result = getattr(self, "execution_result", None)
         motions = () if result is None else result.motions
@@ -123,7 +125,9 @@ class MainWindowMillingStockMixin:
         )
 
     def applyMillingStockSettings(self, values):
-        """Apply the six WCS offsets and bounded dexel resolution."""
+        """Apply the six WCS offsets, stock shape and bounded dexel resolution."""
+        manual = bool(values.get("manual", True))
+        cylindrical = manual and bool(values.get("cylindrical", getattr(self, "millingStockCylinder", False)))
         bounds_changed = self._milling_stock_bounds_changed(values)
         spec = MillingStockSpec(
             float(values["x_minus"]),
@@ -133,8 +137,9 @@ class MainWindowMillingStockMixin:
             float(values["z_minus"]),
             float(values["z_plus"]),
             float(values["resolution"]),
+            cylindrical=cylindrical,
         )
-        if bool(values.get("manual", True)):
+        if manual:
             spec.validate()
         else:
             result = getattr(self, "execution_result", None)
@@ -152,7 +157,8 @@ class MainWindowMillingStockMixin:
             setattr(self, "millingStock" + "".join(part.title() for part in axis.split("_")), float(values[axis]))
         self.millingStockAllowance = float(values["allowance"])
         self.millingStockResolution = spec.resolution
-        self.millingStockManual = bool(values.get("manual", True))
+        self.millingStockManual = manual
+        self.millingStockCylinder = cylindrical
         self.millingStockAccuracy = max(0, min(4, int(values.get("accuracy", self.millingStockAccuracy))))
         if self._stock_animation_active:
             self._apply_active_milling_stock_settings(bounds_changed)
@@ -167,6 +173,7 @@ class MainWindowMillingStockMixin:
             self._request_milling_stock_quality()
 
     def resetMillingStockToAuto(self):
+        self.millingStockCylinder = False
         self.millingStockManual = False
         if self._stock_animation_active and not self.latheMode:
             self.ui.actionPlay.setChecked(False)

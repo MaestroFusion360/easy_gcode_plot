@@ -430,8 +430,7 @@ def _apply_milling_spindle_state(state: MillState, gcodes, all_m, words) -> None
         state.rigid_tapping_ready = True
     if "S" in words and 19 not in all_m:
         state.spindle_rpm = words["S"]
-    if 5 in all_m:
-        state.spindle_rpm = None
+    _apply_spindle_commands(state, all_m)
     if "F" in words:
         state.feed = words["F"] * (1.0 if state.feed_mode == "inverse_time" else state.unit_scale)
 
@@ -446,6 +445,12 @@ def _apply_native_spindle_state(state, gcodes, all_m, words):
             state.spindle_rpm = words["S"]
     if state.spindle_mode == "css":
         state.spindle_rpm = None
+    _apply_spindle_commands(state, all_m)
+    if "F" in words:
+        state.feed = words["F"] * (1.0 if state.feed_mode == "inverse_time" else state.unit_scale)
+
+
+def _apply_spindle_commands(state, all_m):
     if 3 in all_m or 4 in all_m:
         state.spindle_running = True
         state.spindle_direction = 3 if 3 in all_m else 4
@@ -453,8 +458,6 @@ def _apply_native_spindle_state(state, gcodes, all_m, words):
         state.spindle_running = False
         state.spindle_direction = None
         state.spindle_rpm = None
-    if "F" in words:
-        state.feed = words["F"] * (1.0 if state.feed_mode == "inverse_time" else state.unit_scale)
 
 
 def _apply_native_spindle_mode(state, code):

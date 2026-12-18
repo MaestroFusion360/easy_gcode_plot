@@ -49,6 +49,7 @@ def _start_cli_simulation(window: MainWindow, file: Path, language: str, bundle=
         window.ui.actionLatheMode.setChecked(turning)
     if bundle is not None:
         apply_bundle(window, bundle, import_reference=True)
+        window._plot_source_stale = True  # pylint: disable=protected-access  # Recompute with the authoritative tool table and machine profile.
     window.ensure_simulation_ready(turning)
     if window.isMinimized():
         window.showNormal()

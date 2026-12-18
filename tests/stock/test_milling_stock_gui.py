@@ -210,3 +210,89 @@ def test_live_stock_zoom_at_speed_four(milling_window, fixture_text):
     QTest.qWait(100)
     assert maximum_seen == window.ui.horizontalSlider.maximum()
     assert window.playbackSpeed == 4
+
+
+def test_milling_dialog_cylinder_shape_round_trip(milling_window):
+    app, window = milling_window
+    window.millingStockManual = True
+    window.millingStockCylinder = True
+    window.millingStockXMinus = window.millingStockYMinus = -15
+    window.millingStockXPlus = window.millingStockYPlus = 25
+    window.millingStockZMinus = -10
+    window.millingStockZPlus = 0
+    dialog = window.stockDlg
+    dialog.show()
+    app.processEvents()
+    assert dialog.milling_shape.currentData() == "cylinder"
+    assert dialog.milling_cylinder_fields["center_x"].value() == pytest.approx(5)
+    assert dialog.milling_cylinder_fields["center_y"].value() == pytest.approx(5)
+    assert dialog.milling_cylinder_fields["diameter"].value() == pytest.approx(40)
+    dialog.milling_cylinder_fields["diameter"].setValue(50)
+    dialog.milling_inches.setChecked(True)
+    assert dialog.milling_cylinder_fields["diameter"].value() == pytest.approx(50 / 25.4, abs=1e-4)
+    dialog.milling_inches.setChecked(False)
+    dialog._apply()
+    assert window.millingStockCylinder
+    assert window.millingStockXMinus == pytest.approx(-20)
+    assert window.millingStockXPlus == pytest.approx(30)
+    assert window.millingStockYMinus == pytest.approx(-20)
+    assert window.millingStockYPlus == pytest.approx(30)
+    dialog.show()
+    app.processEvents()
+    assert dialog.milling_shape.currentData() == "cylinder"
+    assert dialog.milling_cylinder_fields["diameter"].value() == pytest.approx(50)
+    dialog.milling_shape.setCurrentIndex(0)
+    dialog._apply()
+    assert not window.millingStockCylinder
+    assert window.millingStockXMinus == pytest.approx(-20)
+    assert window.millingStockXPlus == pytest.approx(30)
+
+
+def test_milling_dialog_automatic_bounds_clears_cylinder(milling_window):
+    app, window = milling_window
+    window.millingStockManual = True
+    window.millingStockCylinder = True
+    dialog = window.stockDlg
+    dialog.show()
+    app.processEvents()
+    assert dialog.milling_shape.currentData() == "cylinder"
+    dialog.milling_manual.setChecked(False)
+    assert not dialog.milling_shape.isEnabled()
+    assert dialog.milling_shape.currentData() == "box"
+    dialog._apply()
+    assert not window.millingStockCylinder
+    assert not window.millingStockManual
+
+
+def test_cylinder_from_minicad_cli_starts_playback(milling_window, tmp_path, monkeypatch):
+    from app import application, cli  # pylint: disable=import-outside-toplevel
+    from app.integration.minicad_bundle import MiniCadBundle  # pylint: disable=import-outside-toplevel
+
+    _, window = milling_window
+    program = tmp_path / "part.nc"
+    program.write_text("G21 G17 G90 G54\nT1 M6\nG0 X5 Y-2 Z5\nS1000 M3\nG1 Z-3 F100\nG0 Z5\nM30\n")
+    bundle = MiniCadBundle(
+        program,
+        None,
+        (-15, 25, -22, 18, -10, 0),
+        1,
+        10,
+        "mill_flat",
+        "G54",
+        (0, 0, 0),
+        version=2,
+        tools={"T1": {"type": "mill_flat", "diameter": 10, "length": 50}},
+        milling_cylinder=(5, -2, 40, -10, 0),
+    )
+    monkeypatch.setattr(cli, "read_bundle", lambda _: bundle)
+
+    def start(file, language, manifest):
+        application._start_cli_simulation(window, file, language, manifest)
+        return 0
+
+    monkeypatch.setattr(cli, "_run_source_simulate", start)
+    assert cli.main(["simulate", str(program), "--bundle", str(tmp_path / "simulation.json")]) == 0
+    assert window._stock_animation_active
+    assert window._stock_timeline.spec.cylindrical
+    assert window._stock_timeline.bounds == ((-15, 25), (-22, 18), (-10, 0))
+    assert window.ui.actionPlay.isChecked()

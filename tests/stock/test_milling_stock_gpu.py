@@ -1,13 +1,17 @@
 """GPU removal, replay and the visible closed stock boundary."""
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 from OpenGL import GL
 from PyQt6.QtGui import QImage, QMatrix4x4, QVector3D
 from PyQt6.QtOpenGL import QOpenGLFramebufferObject, QOpenGLFramebufferObjectFormat
 
+from app.gcode.execution.program import execute_program
 from app.gcode.kernel import TraceMotion, execute
 from app.gcode.stock import MillingStockSpec, MillingStockTimeline
+from app.integration.minicad_bundle import read_bundle
 from app.ui.plot.milling_stock_gpu import prepare_frame
 
 SPEC = MillingStockSpec(-2, 2, -2, 2, -2, 0)
@@ -174,3 +178,69 @@ def test_toolchange_fixture_contour_has_visible_calculated_floor(gpu_stock, fixt
     floor = pixels[30:34, 30:34]
     assert np.all(floor[..., 3] == 255) and np.all(floor[..., 0] > 0)
     assert not np.any(floor[..., 1:3])
+
+
+def test_cylinder_plunge_and_rewind(gpu_stock):
+    spec = MillingStockSpec(-2, 2, -2, 2, -2, 0, cylindrical=True)
+    timeline = MillingStockTimeline([plunge(-1)], spec, {"T1": FLAT})
+    cut = publish(gpu_stock, timeline, 1)
+    initial = publish(gpu_stock, timeline, 0)
+    for frame in (cut, initial):
+        assert frame.height[0, 0] == -2
+        assert frame.height[frame.ny // 2, frame.nx // 8] == 0
+    assert cut.height[cut.ny // 2, cut.nx // 2] == -1
+    assert initial.height[initial.ny // 2, initial.nx // 2] == 0
+
+
+def test_minicad_live_exchange(gpu_stock, tmp_path):
+    import os  # pylint: disable=import-outside-toplevel
+    import subprocess  # pylint: disable=import-outside-toplevel
+
+    if not os.getenv("MINICAD_PYTHON"):
+        pytest.skip("Set MINICAD_PYTHON to the MiniCAD virtual environment interpreter")
+    python = Path(os.environ["MINICAD_PYTHON"]).resolve()
+    script = r"""
+import sys
+from types import SimpleNamespace
+from app.core.simulation_bundle import write_bundle
+from app.core.cam.tools import CamTool
+from app.core.cam.setup import milling_cylinder_bounds
+c = (5, -2, 40, -10, 0)
+nc = "G21 G90 G54 G17\nT1 M6\nG0 X5 Y-2 Z5\nG1 Z-3 F100\nG0 Z5\nM30\n"
+write_bundle(sys.argv[1], milling_cylinder_bounds(c), nc, SimpleNamespace(kind="pocket", tool=1, diameter=10),
+             tools=[CamTool()], milling_cylinder=c, include_stock_stl=True)
+"""
+    subprocess.run([python, "-c", script, str(tmp_path)], cwd=python.parents[2], check=True)
+    if os.getenv("CADCAM_VSCODE"):
+        adapter = Path(os.environ["CADCAM_VSCODE"]) / "out" / "egp.js"
+        subprocess.run(
+            [
+                "node",
+                "-e",
+                """
+const assert=require('node:assert/strict');
+require(process.argv[1])
+    .resolveEgpLanguage(['simulate','program.nc','--bundle','simulation.json'],process.cwd())
+    .then(args=>assert.deepEqual(args.slice(-2),['--lang','fanuc_mill']))
+    .catch(e=>{console.error(e);process.exitCode=1;});
+""",
+                str(adapter),
+            ],
+            cwd=tmp_path,
+            check=True,
+        )
+    bundle = read_bundle(tmp_path / "simulation.json")
+    assert bundle.milling_cylinder == (5, -2, 40, -10, 0)
+    assert bundle.stl.stat().st_size > 0
+    result, tools, _ = execute_program(
+        bundle.nc.read_text(encoding="utf-8"),
+        language=bundle.dialect,
+        current_tools=bundle.tools,
+        authoritative_tools=True,
+    )
+    assert result.complete and result.ok
+    spec = MillingStockSpec(*bundle.bounds, cylindrical=bundle.milling_cylinder is not None)
+    timeline = MillingStockTimeline(result.motions, spec, tools)
+    frame = publish(gpu_stock, timeline, len(result.motions))
+    assert frame.height[0, 0] == -10
+    assert frame.height[frame.ny // 2, frame.nx // 2] == -3

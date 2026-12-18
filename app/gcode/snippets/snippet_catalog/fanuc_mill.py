@@ -96,4 +96,8 @@ SNIPPETS = (
         "P{{?Dwell=0.5|number|min=0}} F{{?Feed=150|number|gt=0}}\n"
         "G80\n",
     ),
+    (
+        "Indexed table position (A/C)",
+        "G90 G0 Z{{?Clearance=50|number}}\nG0 A{{?Tilt=0|number}} C{{?Rotation=0|number}}\n{{cursor}}",
+    ),
 )

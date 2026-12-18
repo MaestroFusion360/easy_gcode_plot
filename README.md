@@ -128,6 +128,8 @@ Requires **OpenGL 4.3**. The milling model supports vertical cutters and a box h
 
 ## Quick start
 
+For the engineering CLI, MiniCAD stock exchange and VS Code checks, see [EGP integration](docs/engineering-cli.md).
+
 ### Windows release
 
 Download the GUI executable and `easy_gcode_plot_cli.exe` from [GitHub Releases](https://github.com/MaestroFusion360/easy_gcode_plot/releases/latest).

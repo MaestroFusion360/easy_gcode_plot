@@ -17,6 +17,7 @@ class MillingStockSpec:
     z_min: float
     z_max: float
     resolution: float = 1.0
+    cylindrical: bool = False
 
     def validate(self):
         values = (self.x_min, self.x_max, self.y_min, self.y_max, self.z_min, self.z_max, self.resolution)
@@ -24,6 +25,8 @@ class MillingStockSpec:
             raise ValueError("Stock bounds and resolution must be finite")
         if not (self.x_min < self.x_max and self.y_min < self.y_max and self.z_min < self.z_max):
             raise ValueError("Stock must have positive X, Y and Z dimensions")
+        if self.cylindrical and not math.isclose(self.x_max - self.x_min, self.y_max - self.y_min):
+            raise ValueError("Cylindrical stock requires equal X and Y spans")
         if self.resolution <= 0:
             raise ValueError("Stock resolution must be positive")
 

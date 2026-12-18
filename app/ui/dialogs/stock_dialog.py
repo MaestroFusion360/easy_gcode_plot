@@ -5,6 +5,7 @@ from __future__ import annotations
 from PyQt6.QtCore import QCoreApplication, Qt
 from PyQt6.QtWidgets import (
     QCheckBox,
+    QComboBox,
     QDialog,
     QDoubleSpinBox,
     QFormLayout,
@@ -83,33 +84,55 @@ class StockDialog(QDialog):
     def _create_milling_form(self, root, tabs):
         milling = QWidget(tabs)
         form = QFormLayout(milling)
-        self.milling_manual = QCheckBox(QCoreApplication.translate("StockDialog", "Manual stock box"), milling)
+        self.milling_form = form
+        self.milling_manual = QCheckBox(QCoreApplication.translate("StockDialog", "Manual stock"), milling)
         self.milling_manual.toggled.connect(self._set_milling_manual)
         form.addRow(self.milling_manual)
+        self.milling_shape = QComboBox(milling)
+        self.milling_shape.setObjectName("millingStockShapeCombo")
+        self.milling_shape.addItem(QCoreApplication.translate("StockDialog", "Box"), "box")
+        self.milling_shape.addItem(QCoreApplication.translate("StockDialog", "Cylinder"), "cylinder")
+        self.milling_shape.currentIndexChanged.connect(self._milling_shape_changed)
+        form.addRow(QCoreApplication.translate("StockDialog", "Stock shape"), self.milling_shape)
         self.milling_fields = {}
         for key, label in (
             ("x_minus", QCoreApplication.translate("StockDialog", "X- from WCS")),
             ("x_plus", QCoreApplication.translate("StockDialog", "X+ from WCS")),
             ("y_minus", QCoreApplication.translate("StockDialog", "Y- from WCS")),
             ("y_plus", QCoreApplication.translate("StockDialog", "Y+ from WCS")),
+        ):
+            self._add_milling_field(form, milling, self.milling_fields, key, label)
+        self.milling_cylinder_fields = {}
+        for key, label, minimum, maximum in (
+            ("center_x", QCoreApplication.translate("StockDialog", "Center X from WCS"), -100000.0, 100000.0),
+            ("center_y", QCoreApplication.translate("StockDialog", "Center Y from WCS"), -100000.0, 100000.0),
+            ("diameter", QCoreApplication.translate("StockDialog", "Diameter"), 0.001, 200000.0),
+        ):
+            self._add_milling_field(
+                form,
+                milling,
+                self.milling_cylinder_fields,
+                key,
+                label,
+                prefix="Cylinder",
+                minimum=minimum,
+                maximum=maximum,
+            )
+        for key, label in (
             ("z_minus", QCoreApplication.translate("StockDialog", "Z- from WCS")),
             ("z_plus", QCoreApplication.translate("StockDialog", "Z+ from WCS")),
         ):
-            spin = QDoubleSpinBox(milling)
-            spin.setObjectName("millingStock" + key.title().replace("_", "") + "Spin")
-            spin.setDecimals(3)
-            spin.setRange(-100000.0, 100000.0)
-            spin.setSuffix(" mm")
-            form.addRow(label, spin)
-            self.milling_fields[key] = spin
-        self.milling_allowance = QDoubleSpinBox(milling)
-        self.milling_allowance.setObjectName("millingStockAllowanceSpin")
-        self.milling_allowance.setRange(0.0, 10000.0)
-        self.milling_allowance.setDecimals(3)
-        self.milling_allowance.setSuffix(" mm")
+            self._add_milling_field(form, milling, self.milling_fields, key, label)
+        self.milling_allowance = self._milling_length_spin(
+            milling, "millingStockAllowanceSpin", minimum=0.0, maximum=10000.0
+        )
         form.addRow(QCoreApplication.translate("StockDialog", "Automatic stock allowance"), self.milling_allowance)
         self._create_milling_accuracy(milling, form)
-        self._milling_length_controls = (*self.milling_fields.values(), self.milling_allowance)
+        self._milling_length_controls = (
+            *self.milling_fields.values(),
+            *self.milling_cylinder_fields.values(),
+            self.milling_allowance,
+        )
         register_length_spinboxes(self._milling_length_controls)
         self.milling_inches = QCheckBox(QCoreApplication.translate("StockDialog", "Inches"), milling)
         self.milling_inches.setObjectName("millingStockInchesCheck")
@@ -118,11 +141,44 @@ class StockDialog(QDialog):
         self.milling_reset = QPushButton(QCoreApplication.translate("StockDialog", "Use automatic bounds"), milling)
         self.milling_reset.clicked.connect(self._milling_reset_to_auto)
         form.addRow(self.milling_reset)
+        self._milling_box_xy = tuple(self.milling_fields[key] for key in ("x_minus", "x_plus", "y_minus", "y_plus"))
         tabs.addTab(milling, QCoreApplication.translate("StockDialog", "Milling"))
         root.addWidget(tabs)
         root.addWidget(self.ui.buttonBox)
         self.stock_tabs = tabs
+        self._milling_shape_changed()
         self._set_milling_manual(self.milling_manual.isChecked())
+
+    def _add_milling_field(
+        self,
+        form,
+        parent,
+        fields,
+        key,
+        label,
+        *,
+        prefix="",
+        minimum=-100000.0,
+        maximum=100000.0,
+    ):
+        spin = self._milling_length_spin(
+            parent,
+            "millingStock" + prefix + key.title().replace("_", "") + "Spin",
+            minimum=minimum,
+            maximum=maximum,
+        )
+        form.addRow(label, spin)
+        fields[key] = spin
+        return spin
+
+    @staticmethod
+    def _milling_length_spin(parent, object_name, *, minimum=-100000.0, maximum=100000.0):
+        spin = QDoubleSpinBox(parent)
+        spin.setObjectName(object_name)
+        spin.setDecimals(3)
+        spin.setRange(minimum, maximum)
+        spin.setSuffix(" mm")
+        return spin
 
     def _create_milling_accuracy(self, milling, form):
         self.milling_accuracy = QSlider(Qt.Orientation.Horizontal, milling)
@@ -139,8 +195,43 @@ class StockDialog(QDialog):
         form.addRow(QCoreApplication.translate("StockDialog", "Accuracy"), self.milling_accuracy)
 
     def _set_milling_manual(self, enabled):
-        for spin in self.milling_fields.values():
+        for spin in (*self.milling_fields.values(), *self.milling_cylinder_fields.values()):
             spin.setEnabled(enabled)
+        self.milling_shape.setEnabled(enabled)
+        if not enabled:
+            self._select_milling_shape(0)
+
+    def _milling_shape_changed(self, _index=None):
+        cylindrical = self.milling_shape.currentIndex() == 1
+        for spin in self._milling_box_xy:
+            self.milling_form.setRowVisible(spin, not cylindrical)
+        for spin in self.milling_cylinder_fields.values():
+            self.milling_form.setRowVisible(spin, cylindrical)
+
+    def _select_milling_shape(self, index):
+        previous = self.milling_shape.blockSignals(True)
+        try:
+            self.milling_shape.setCurrentIndex(1 if index == 1 else 0)
+        finally:
+            self.milling_shape.blockSignals(previous)
+        self._milling_shape_changed()
+
+    def _set_milling_box_values(self, values):
+        for key, spin in self.milling_fields.items():
+            set_metric_value(spin, values[key])
+
+    def _set_milling_cylinder_values(self, values):
+        for key, spin in self.milling_cylinder_fields.items():
+            set_metric_value(spin, values[key])
+
+    @staticmethod
+    def _box_to_cylinder(box):
+        diameter = max(0.001, min(box["x_plus"] - box["x_minus"], box["y_plus"] - box["y_minus"]))
+        return {
+            "center_x": (box["x_minus"] + box["x_plus"]) / 2.0,
+            "center_y": (box["y_minus"] + box["y_plus"]) / 2.0,
+            "diameter": diameter,
+        }
 
     def _milling_reset_to_auto(self):
         self.milling_manual.setChecked(False)
@@ -150,7 +241,7 @@ class StockDialog(QDialog):
         spec = self.window.millingStockDialogSpec(force_auto=force_auto)
         if spec is not None:
             ox, oy, oz = self.window.millingStockOrigin()
-            values = {
+            box = {
                 "x_minus": spec.x_min - ox,
                 "x_plus": spec.x_max - ox,
                 "y_minus": spec.y_min - oy,
@@ -158,8 +249,19 @@ class StockDialog(QDialog):
                 "z_minus": spec.z_min - oz,
                 "z_plus": spec.z_max - oz,
             }
-            for key, spin in self.milling_fields.items():
-                set_metric_value(spin, values[key])
+            self._set_milling_box_values(box)
+            if spec.cylindrical:
+                self._set_milling_cylinder_values(
+                    {
+                        "center_x": (spec.x_min + spec.x_max) / 2.0 - ox,
+                        "center_y": (spec.y_min + spec.y_max) / 2.0 - oy,
+                        "diameter": spec.x_max - spec.x_min,
+                    }
+                )
+                self._select_milling_shape(1)
+            else:
+                self._set_milling_cylinder_values(self._box_to_cylinder(box))
+                self._select_milling_shape(0)
         self.milling_manual.setChecked(False if force_auto else bool(getattr(self.window, "millingStockManual", False)))
         self._set_milling_manual(self.milling_manual.isChecked())
         set_metric_value(self.milling_allowance, float(getattr(self.window, "millingStockAllowance", 3.0)))
@@ -226,12 +328,28 @@ class StockDialog(QDialog):
         self._reset_turning_pending = True
 
     def _milling_values(self):
-        values = {key: metric_value(spin) for key, spin in self.milling_fields.items()}
+        manual = self.milling_manual.isChecked()
+        cylindrical = manual and self.milling_shape.currentIndex() == 1
+        if cylindrical:
+            center_x = metric_value(self.milling_cylinder_fields["center_x"])
+            center_y = metric_value(self.milling_cylinder_fields["center_y"])
+            radius = metric_value(self.milling_cylinder_fields["diameter"]) / 2.0
+            values = {
+                "x_minus": center_x - radius,
+                "x_plus": center_x + radius,
+                "y_minus": center_y - radius,
+                "y_plus": center_y + radius,
+                "z_minus": metric_value(self.milling_fields["z_minus"]),
+                "z_plus": metric_value(self.milling_fields["z_plus"]),
+            }
+        else:
+            values = {key: metric_value(spin) for key, spin in self.milling_fields.items()}
         values.update(
-            manual=self.milling_manual.isChecked(),
+            manual=manual,
             allowance=metric_value(self.milling_allowance),
             resolution=self.window.millingStockResolution,
             accuracy=self.milling_accuracy.value(),
+            cylindrical=cylindrical,
         )
         return values
 

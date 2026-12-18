@@ -327,9 +327,11 @@ def test_open_into_explicit_empty_buffer_keeps_selected_turning_mode(window, tmp
 def test_exit_keeps_active_stock_preferences_in_settings(window):
     window.newFile()
     window.millingStockXMinus = -88.0
+    window.millingStockCylinder = True
     window.turnStockDiameter = 77.0
     assert window.closeAllDocuments(exiting=True)
     assert settings.get_settings().value("STOCK/MILL_X_MINUS", type=float) == -88.0
+    assert settings.get_settings().value("STOCK/MILL_CYLINDER", type=bool) is True
     assert settings.get_settings().value("STOCK/DIAMETER", type=float) == 77.0
 
 

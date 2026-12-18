@@ -473,7 +473,9 @@ class MainWindowExecutionMixin:
                 "library_tools": getattr(self, "turningToolLibrary" if turning else "millingToolLibrary", {}) or {},
                 "lathe_gcode_system": getattr(self, "latheGcodeSystem", "A"),
                 "sinumerik_840d_sl": getattr(self, "sinumerik840dSl", True),
-                "kinematics": None if turning else getattr(self, "rotaryKinematics", None),
+                "kinematics": None
+                if turning
+                else (getattr(self, "_bundle_kinematics", None) or getattr(self, "rotaryKinematics", None)),
                 "source_dialect": self._document_source_dialect,
                 "source_arc_type": self._document_arc_type or getattr(self, "arc_type", 1),
                 "autodetect_arc_type": getattr(self, "autodetectArcType", True)

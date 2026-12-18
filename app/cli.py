@@ -33,12 +33,13 @@ from app.gcode.kernel.frontend.io import SUPPORTED_NC_ENCODINGS, read_nc_text
 from app.gcode.reports.html import export_execution_statistics
 from app.gcode.reports.kinematics import kinematics_report_fields
 from app.gcode.trace import format_trace_statistics, trace_statistics
-from app.integration.minicad_bundle import read_bundle
+from app.integration.cli_catalog import add_catalog, run_catalog
+from app.integration.minicad_bundle import bundle_tools, read_bundle
 from app.native import NativeRuntimeError, require_packaged_native
 
 MACHINE_TYPE_HELP = (
     "Machine type (auto: H milling; MPF/SPF turning with native turning signatures, otherwise milling; "
-    "other extensions turning)"
+    "FANUC turning signatures, otherwise milling)"
 )
 
 
@@ -159,57 +160,52 @@ def _export_request(args: argparse.Namespace, arguments: list[str]) -> tuple[Exp
     ), explicit
 
 
-def _parser() -> tuple[argparse.ArgumentParser, tuple[argparse.ArgumentParser, ...]]:
-    program = Path(sys.argv[0]).name if getattr(sys, "frozen", False) else "python -m app"
-    parser = argparse.ArgumentParser(
-        prog=program, description="Parse, analyze and export FANUC, SINUMERIK and HEIDENHAIN iTNC programs"
+def _add_program_command(sub, name, description) -> None:
+    command = sub.add_parser(
+        name,
+        help=description,
+        description=description,
+        formatter_class=_HelpFormatter,
     )
-    sub = parser.add_subparsers(dest="command", required=True)
-    command_help = {
-        "parse": "Parse one NC program and print a terminal summary",
-        "trace": "Execute one NC program and optionally write its motion trace as JSON",
-        "analyze": "Print execution statistics and optionally write JSON",
-        "export": "Export one executed NC program or DXF toolpath",
-    }
-    for name, description in command_help.items():
-        command = sub.add_parser(
-            name,
-            help=description,
-            description=description,
-            formatter_class=_HelpFormatter,
-        )
-        command.add_argument("file", type=Path, help="NC program to process")
-        if name in {"trace", "analyze", "export"}:
-            _add_kinematics_option(command)
+    command.add_argument("file", type=Path, help="NC program to process")
+    if name in {"trace", "analyze", "export"}:
+        _add_kinematics_option(command)
+    command.add_argument(
+        "--lang",
+        choices=("fanuc_turn", "fanuc_mill"),
+        default=None,
+        help=MACHINE_TYPE_HELP,
+    )
+    command.add_argument("--lathe-gcode-system", choices=("A", "B"), default="A")
+    command.add_argument(
+        "--sinumerik-cycles",
+        choices=("classic", "sl"),
+        default="sl",
+        help="Native cycles: classic 01/2008 or 840D Extended cycles (03/2009)",
+    )
+    command.add_argument("--encoding", choices=SUPPORTED_NC_ENCODINGS, default="utf-8", help="Input file encoding")
+    if name in {"trace", "analyze"}:
+        command.add_argument("-o", "--output", type=Path, help="Write detailed JSON to this file")
+        setup = command.add_mutually_exclusive_group()
+        setup.add_argument("--bundle", type=Path, help="Use verified MiniCAD tools and machine setup")
+        setup.add_argument("--library-tools", action="store_true", help="Apply matching EGP library tools")
+    if name == "trace":
+        command.add_argument("--source-arc-type", choices=("auto", "ijk-relative", "ijk-absolute", "radius"))
+    if name == "analyze":
+        command.add_argument("--html", type=Path, help="Save aggregate statistics as HTML with a tool selector")
+        command.add_argument("--inches", action="store_true", help="Display HTML statistics in inches")
+    if name == "export":
+        command.add_argument("-o", "--output", type=Path, required=True, help="Export destination")
         command.add_argument(
-            "--lang",
-            choices=("fanuc_turn", "fanuc_mill"),
-            default=None,
-            help=MACHINE_TYPE_HELP,
+            "--compare-with",
+            type=Path,
+            metavar="FILE",
+            help="Compare generated NC with a UTF-8 reference; print unified diff and exit 1 on mismatch",
         )
-        command.add_argument("--lathe-gcode-system", choices=("A", "B"), default="A")
-        command.add_argument(
-            "--sinumerik-cycles",
-            choices=("classic", "sl"),
-            default="sl",
-            help="Native cycles: classic 01/2008 or 840D Extended cycles (03/2009)",
-        )
-        command.add_argument("--encoding", choices=SUPPORTED_NC_ENCODINGS, default="utf-8", help="Input file encoding")
-        if name in {"trace", "analyze"}:
-            command.add_argument("-o", "--output", type=Path, help="Write detailed JSON to this file")
-        if name == "analyze":
-            command.add_argument("--html", type=Path, help="Save aggregate statistics as HTML with a tool selector")
-            command.add_argument("--inches", action="store_true", help="Display HTML statistics in inches")
-        if name == "export":
-            command.add_argument("-o", "--output", type=Path, required=True, help="Export destination")
-            command.add_argument(
-                "--compare-with",
-                type=Path,
-                metavar="FILE",
-                help="Compare generated NC with a UTF-8 reference; print unified diff and exit 1 on mismatch",
-            )
-            _add_export_options(command)
+        _add_export_options(command)
 
+
+def _add_simulate_command(sub) -> None:
     simulate = sub.add_parser(
         "simulate",
         help="Open an NC program in the GUI and start stock-removal simulation",
@@ -224,6 +220,8 @@ def _parser() -> tuple[argparse.ArgumentParser, tuple[argparse.ArgumentParser, .
         help=MACHINE_TYPE_HELP,
     )
 
+
+def _add_batch_command(sub) -> None:
     batch = sub.add_parser(
         "batch",
         help="Analyze a directory of NC programs and write JSON/CSV reports",
@@ -264,6 +262,9 @@ def _parser() -> tuple[argparse.ArgumentParser, tuple[argparse.ArgumentParser, .
         metavar="JSON",
         help="JSON object mapping input-relative NC paths to rotary profile IDs",
     )
+
+
+def _add_batch_export_command(sub) -> None:
     batch_export = sub.add_parser(
         "batch-export",
         help="Export a directory of NC programs to a mirrored tree",
@@ -295,6 +296,26 @@ def _parser() -> tuple[argparse.ArgumentParser, tuple[argparse.ArgumentParser, .
         help="JSON object mapping input-relative NC paths to rotary profile IDs",
     )
     _add_export_options(batch_export)
+
+
+def _parser() -> tuple[argparse.ArgumentParser, tuple[argparse.ArgumentParser, ...]]:
+    program = Path(sys.argv[0]).name if getattr(sys, "frozen", False) else "python -m app"
+    parser = argparse.ArgumentParser(
+        prog=program, description="Parse, analyze and export FANUC, SINUMERIK and HEIDENHAIN iTNC programs"
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+    command_help = {
+        "parse": "Parse one NC program and print a terminal summary",
+        "trace": "Execute one NC program and optionally write its motion trace as JSON",
+        "analyze": "Print execution statistics and optionally write JSON",
+        "export": "Export one executed NC program or DXF toolpath",
+    }
+    for name, description in command_help.items():
+        _add_program_command(sub, name, description)
+    _add_simulate_command(sub)
+    _add_batch_command(sub)
+    _add_batch_export_command(sub)
+    add_catalog(sub)
     return parser, tuple(sub.choices.values())
 
 
@@ -303,12 +324,15 @@ def _load(
     language: str,
     encoding: str,
     *,
+    source_arc_type: str | None = None,
     for_analysis: bool = False,
+    bundle=None,
+    library_tools=None,
     kinematics: str | None = None,
     lathe_gcode_system: str = "A",
     sinumerik_840d_sl: bool = True,
 ) -> tuple[str, ExecutionResult]:
-    if for_analysis:
+    if for_analysis and bundle is None and library_tools is None:
         return analyze_file(
             path,
             encoding=encoding,
@@ -325,17 +349,46 @@ def _load(
         lathe_gcode_system=lathe_gcode_system,
         sinumerik_840d_sl=sinumerik_840d_sl,
         source_dialect=source_dialect_for_path(path, source),
+        library_tools=library_tools,
+        current_tools=bundle_tools(bundle) if bundle else None,
+        authoritative_tools=bundle is not None,
+        source_arc_type={"ijk-absolute": 2, "radius": 3}.get(source_arc_type, 1),
+        autodetect_arc_type=source_arc_type in (None, "auto"),
     )
     return source, result
 
 
+def _review_findings(result):
+    """Report review candidates separately from interpreter errors and exit status."""
+    findings = {}
+    previous = None
+    for motion in result.motions:
+        start = (motion.start_x, motion.start_y, motion.start_z)
+        end = (motion.end_x, motion.end_y, motion.end_z)
+        if motion.source_block is not None:
+            line = motion.source_block + 1
+            if motion.move != 0 and not motion.spindle_running and (start != end or motion.arc):
+                findings["CHECK_SPINDLE", line] = "Feed motion without a running spindle in the trace. Check intent."
+            if motion.move == 0 and start != end and previous == (end, start, motion.tool):
+                findings["RAPID_RETURN", line] = (
+                    "Rapid move retraces the preceding rapid. Check why the return is needed."
+                )
+        previous = (start, end, motion.tool) if motion.move == 0 else None
+    return [
+        {"code": code, "line": line, "severity": "warning" if code == "CHECK_SPINDLE" else "info", "message": message}
+        for (code, line), message in findings.items()
+    ]
+
+
 def _result_document(result: ExecutionResult, *, include_motions: bool) -> dict[str, object]:
     doc: dict[str, object] = {
+        "language": result.language,
         "source_dialect": result.source_dialect,
         "ok": result.ok,
         "complete": result.complete,
         "instructions": [asdict(item) for item in result.instructions],
         "diagnostics": [asdict(item) for item in result.diagnostics],
+        "review": _review_findings(result),
         "executed_blocks": list(result.executed_blocks),
         "signals": [asdict(item) for item in result.signals],
         "events": [asdict(item) for item in result.events],
@@ -353,6 +406,7 @@ def _analysis_document(result: ExecutionResult) -> dict[str, object]:
     stats = trace_statistics(result)
     summary = {k: v for k, v in stats.items() if k not in {"lengths", "times"}}
     return {
+        "language": result.language,
         "source_dialect": result.source_dialect,
         "ok": result.ok,
         "complete": result.complete,
@@ -362,6 +416,7 @@ def _analysis_document(result: ExecutionResult) -> dict[str, object]:
         **analysis_diagnostic_summary(result),
         "statistics": summary,
         "diagnostics": [asdict(item) for item in result.diagnostics],
+        "review": _review_findings(result),
         "signals": [asdict(item) for item in result.signals],
         "events": [asdict(item) for item in result.events],
         "program_end": result.program_end,
@@ -556,36 +611,67 @@ def _run_batch_export(args: argparse.Namespace, request: ExportRequest, parser: 
     return 2 if report["status"] in {"ERRORS", "UNSUPPORTED", "NO_FILES"} else 0
 
 
+def _validate_bundle_paths(bundle, args: argparse.Namespace) -> None:
+    for protected in (bundle.manifest, bundle.stl):
+        if protected:
+            validate_output_paths(protected, args.output, getattr(args, "html", None))
+
+
+def _emit_trace(args: argparse.Namespace, result: ExecutionResult) -> None:
+    if args.output is not None:
+        _write(args.output, json.dumps(_result_document(result, include_motions=True), ensure_ascii=False, indent=2))
+    _print_program_result("trace", args.file, result, args.output)
+
+
+def _emit_analysis(args: argparse.Namespace, result: ExecutionResult) -> int | None:
+    if args.html is not None:
+        try:
+            export_execution_statistics(result, args.html, source_path=args.file, inches=args.inches)
+        except (OSError, ValueError) as exc:
+            print(f"HTML export error: {exc}", file=sys.stderr)
+            return 2
+        print(f"HTML statistics: {args.html}")
+    if args.output is not None:
+        _write(args.output, json.dumps(_analysis_document(result), ensure_ascii=False, indent=2))
+    _print_program_result("analyze", args.file, result, args.output)
+    return None
+
+
+def _emit_single_result(args: argparse.Namespace, result: ExecutionResult) -> int | None:
+    if args.command == "parse":
+        _print_program_result("parse", args.file, result)
+    elif args.command == "trace":
+        _emit_trace(args, result)
+    elif args.command == "analyze":
+        return _emit_analysis(args, result)
+    return None
+
+
 def _run_single(args: argparse.Namespace) -> int:
     validate_output_paths(args.file, getattr(args, "output", None), getattr(args, "html", None))
+    library = None
+    if getattr(args, "library_tools", False):
+        from app.settings import get_tool_library  # pylint: disable=import-outside-toplevel
+
+        library = get_tool_library().tools_by_kind("milling" if args.lang == "fanuc_mill" else "turning")
+    bundle = getattr(args, "verified_bundle", None)
+    if bundle:
+        _validate_bundle_paths(bundle, args)
     _source, result = _load(
         args.file,
         args.lang,
         args.encoding,
         for_analysis=args.command == "analyze",
+        bundle=bundle,
+        library_tools=library,
+        source_arc_type=getattr(args, "source_arc_type", None),
         kinematics=getattr(args, "kinematics", None),
         lathe_gcode_system=args.lathe_gcode_system,
         sinumerik_840d_sl=args.sinumerik_cycles == "sl",
     )
-    if args.command == "parse":
-        _print_program_result("parse", args.file, result)
-    elif args.command == "trace":
-        if args.output is not None:
-            _write(
-                args.output, json.dumps(_result_document(result, include_motions=True), ensure_ascii=False, indent=2)
-            )
-        _print_program_result("trace", args.file, result, args.output)
-    elif args.command == "analyze":
-        if args.html is not None:
-            try:
-                export_execution_statistics(result, args.html, source_path=args.file, inches=args.inches)
-            except (OSError, ValueError) as exc:
-                print(f"HTML export error: {exc}", file=sys.stderr)
-                return 2
-            print(f"HTML statistics: {args.html}")
-        if args.output is not None:
-            _write(args.output, json.dumps(_analysis_document(result), ensure_ascii=False, indent=2))
-        _print_program_result("analyze", args.file, result, args.output)
+    error = _emit_single_result(args, result)
+    if error is not None:
+        return error
     return 0 if result.ok and result.complete else 2
 
 
@@ -610,6 +696,11 @@ def _run_simulate(args: argparse.Namespace) -> int:
             bundle = read_bundle(args.bundle)
         except (OSError, ValueError, KeyError, TypeError) as exc:
             print(f"Simulate error: {exc}", file=sys.stderr)
+            return 2
+        if args.lang is None:
+            args.lang = bundle.dialect
+        if args.lang != bundle.dialect:
+            print("Simulate error: language must match bundle dialect", file=sys.stderr)
             return 2
         if bundle.nc != path:
             print("Simulate error: NC path does not match bundle", file=sys.stderr)
@@ -660,34 +751,75 @@ def _validate_cli_profiles(args, parser) -> None:
         parser.error("--kinematics-map requires --lang fanuc_mill")
 
 
+def _print_help(parser: argparse.ArgumentParser, commands) -> None:
+    parser.print_help()
+    for command in commands:
+        print()
+        command.print_help()
+
+
+def _apply_cli_bundle(args: argparse.Namespace) -> int | None:
+    try:
+        bundle = read_bundle(args.bundle)
+        if bundle.nc != args.file.resolve() or args.lang not in (None, bundle.dialect):
+            raise ValueError("Program and language must match the simulation bundle")
+        if bundle.kinematics and args.kinematics not in (None, bundle.kinematics):
+            raise ValueError("Kinematics conflicts with the simulation bundle")
+        args.lang = bundle.dialect
+        args.kinematics = bundle.kinematics or args.kinematics
+        args.verified_bundle = bundle
+    except (ValueError, KeyError, TypeError, OSError) as exc:
+        print(f"Bundle error: {exc}", file=sys.stderr)
+        return 2
+    return None
+
+
+def _resolve_language(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
+    if args.lang is None and args.command not in {"batch", "batch-export"} and not getattr(args, "bundle", None):
+        try:
+            args.lang = language_for_path(args.file)
+        except OSError as exc:
+            parser.error(str(exc))
+
+
+def _run_export_command(args: argparse.Namespace, arguments: list[str], parser: argparse.ArgumentParser) -> int:
+    request, explicit = _export_request(args, arguments)
+    try:
+        validate_export_request(request, explicit=explicit)
+    except ValueError as exc:
+        parser.error(str(exc))
+    if args.command == "export":
+        return _run_export(args, request)
+    return _run_batch_export(args, request, parser)
+
+
+def _run_parsed_command(args: argparse.Namespace, arguments: list[str], parser: argparse.ArgumentParser) -> int:
+    if args.command == "catalog":
+        return run_catalog(args)
+    if args.command in {"trace", "analyze"} and args.bundle:
+        error = _apply_cli_bundle(args)
+        if error is not None:
+            return error
+    _resolve_language(args, parser)
+    _validate_cli_profiles(args, parser)
+    if args.command in {"export", "batch-export"}:
+        return _run_export_command(args, arguments, parser)
+    if args.command == "batch":
+        return _run_batch(args, parser)
+    handler = _run_simulate if args.command == "simulate" else _run_single_safely
+    return handler(args)
+
+
 def main(argv: list[str] | None = None) -> int:
     if not _native_runtime_ready():
         return 2
     parser, commands = _parser()
     arguments = sys.argv[1:] if argv is None else argv
     if arguments in (["--help"], ["-h"]):
-        parser.print_help()
-        for command in commands:
-            print()
-            command.print_help()
+        _print_help(parser, commands)
         return 0
     args = parser.parse_args(arguments)
-    if args.lang is None and args.command not in {"batch", "batch-export"}:
-        args.lang = language_for_path(args.file)
-    _validate_cli_profiles(args, parser)
-    if args.command in {"export", "batch-export"}:
-        request, explicit = _export_request(args, arguments)
-        try:
-            validate_export_request(request, explicit=explicit)
-        except ValueError as exc:
-            parser.error(str(exc))
-        if args.command == "export":
-            return _run_export(args, request)
-        return _run_batch_export(args, request, parser)
-    if args.command == "batch":
-        return _run_batch(args, parser)
-    handler = _run_simulate if args.command == "simulate" else _run_single_safely
-    return handler(args)
+    return _run_parsed_command(args, arguments, parser)
 
 
 if __name__ == "__main__":

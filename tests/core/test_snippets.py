@@ -328,6 +328,8 @@ def _execute_template(language_id, name, *, values=None, **options):
     )
     if any(code in name for code in ("POCKET", "CYCLE90", "CYCL DEF 251", "CYCL DEF 252", "CYCL DEF 262")):
         options.setdefault("milling_tools", {"T1": {"type": "mill_flat", "diameter": 6.0, "length": 50.0}})
+    if name == "Indexed table position (A/C)":
+        options.setdefault("kinematics", "5ax_table_ac")
     options.setdefault("emulate_g28_home", True)
     if language_id == "fanuc_b_turn":
         options.setdefault("lathe_gcode_system", "B")

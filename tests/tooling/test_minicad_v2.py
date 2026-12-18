@@ -155,3 +155,53 @@ def test_unsplit_legacy_length_and_explicit_shank_preview():
     assert item.show_tool({"type": "mill_flat", "diameter": 10, "length": 50, "shankDiameter": 10}, (0, 0, 0))
     assert item.meshes
     assert app is not None
+
+
+def test_milling_cylinder_offset_and_envelope(tmp_path):
+    data = payload(tmp_path)
+    data["millingCylinder"] = [5, -2, 40, -10, 0]
+    with pytest.raises(ValueError, match="envelope"):
+        load(tmp_path, data)
+    data["stock"].update(xmin=-15, xmax=25, ymin=-22, ymax=18)
+    bundle = load(tmp_path, data)
+    window = SimpleNamespace()
+    apply_bundle(window, bundle)
+    assert window.millingStockCylinder
+    assert (window.millingStockXMinus, window.millingStockYPlus) == (-15, 18)
+    del data["millingCylinder"]
+    apply_bundle(window, load(tmp_path, data))
+    assert not window.millingStockCylinder
+
+
+def test_simulation_catalog_validates_before_writing(tmp_path):
+    from app.cli import main  # pylint: disable=import-outside-toplevel
+
+    data = payload(tmp_path)
+    path = tmp_path / "simulation.json"
+    args = ["catalog", "--resource", "simulation", "--bundle", str(path)]
+    assert main([*args, "--action", "create", "--data", json.dumps(data)]) == 0
+    before = path.read_bytes()
+    change = {"millingCylinder": [0, 0, 40, -10, 0], "kinematics": "5ax_table_ac", "millingAccuracy": 3}
+    assert main([*args, "--action", "validate", "--data", json.dumps(change)]) == 0
+    assert path.read_bytes() == before
+    assert main([*args, "--action", "update", "--data", '{"millingAccuracy":7}']) == 2
+    assert path.read_bytes() == before
+    assert main([*args, "--action", "update", "--data", json.dumps(change)]) == 0
+    window = SimpleNamespace()
+    apply_bundle(window, read_bundle(path))
+    assert window.millingStockCylinder and window.millingStockAccuracy == 3
+    assert window._bundle_kinematics == "5ax_table_ac"  # pylint: disable=protected-access
+
+
+@pytest.mark.parametrize("command", ["trace", "analyze"])
+def test_cli_bundle_output_protection(tmp_path, command):
+    from app.cli import main  # pylint: disable=import-outside-toplevel
+
+    bundle = load(tmp_path, payload(tmp_path))
+    args = [command, str(bundle.nc), "--bundle", str(bundle.manifest), "-o"]
+    original = bundle.manifest.read_bytes()
+    assert main([*args, str(bundle.manifest)]) == 2
+    assert bundle.manifest.read_bytes() == original
+    dest = tmp_path / "report.json"
+    assert main([*args, str(dest)]) == 0
+    assert json.loads(dest.read_text())["language"] == "fanuc_mill"

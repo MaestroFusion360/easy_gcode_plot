@@ -10,6 +10,8 @@ from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.gcode.file_io import atomic_write_text
+from app.gcode.kernel.milling.kinematics import load_catalog
 from app.gcode.stock import TurningStockSpec
 from app.tools.definitions import DEFAULT_MILLING_TOOL
 from app.tools.milling_geometry import strict_bundle_geometry
@@ -31,6 +33,9 @@ class MiniCadBundle:
     tools: dict | None = None
     dialect: str = "fanuc_mill"
     turning_stock: tuple[float, float, float, float] | None = None
+    milling_cylinder: tuple[float, ...] | None = None
+    kinematics: str | None = None
+    accuracy: int | None = None
 
 
 def _bundle_file_path(manifest: Path, data: dict, key: str, suffix: str) -> Path:
@@ -47,6 +52,11 @@ def read_bundle(path: str | Path) -> MiniCadBundle:
     """Read only local, explicitly named files from a versioned bundle."""
     manifest = Path(path).expanduser().resolve(strict=True)
     data = json.loads(manifest.read_text(encoding="utf-8"), object_pairs_hook=_unique_fields)
+    return validate_bundle_document(manifest, data)
+
+
+def validate_bundle_document(manifest, data):
+    """Use identical file and geometry checks for CLI edits and GUI startup."""
     json.dumps(data, allow_nan=False)
     if (
         isinstance(data, dict)
@@ -92,20 +102,37 @@ def read_bundle(path: str | Path) -> MiniCadBundle:
     )
 
 
+def bundle_tools(bundle):
+    """Return program-local geometry for CLI execution and GUI playback."""
+    if getattr(bundle, "version", 1) == 2:
+        return deepcopy(bundle.tools)
+    return {
+        f"T{bundle.tool_number}": {
+            **DEFAULT_MILLING_TOOL,
+            "diameter": bundle.tool_diameter,
+            "type": bundle.tool_type,
+        }
+    }
+
+
 def apply_bundle(window, bundle, *, import_reference=False):
     """Apply exchange stock and tool to the active program, including disk reloads."""
+    window._bundle_kinematics = getattr(bundle, "kinematics", None)  # pylint: disable=protected-access
+    if getattr(bundle, "accuracy", None) is not None:
+        window.millingStockAccuracy = bundle.accuracy
     if bundle.dialect == "fanuc_turn":
         outer, inner, length, front = bundle.turning_stock
         window.turnStockDiameter, window.turnStockInnerDiameter = outer, inner
         window.turnStockLength, window.turnStockFrontZ = length, front
         window.stockEnabled = window.stockConfigured = True
-        window.tools = deepcopy(bundle.tools)
+        window.tools = bundle_tools(bundle)
         window.program_tool_inference = {}
         window._simulation_bundle_version = 2  # pylint: disable=protected-access
         window._simulation_bundle_path = bundle.manifest  # pylint: disable=protected-access
         return
     stock = bundle.bounds
     ox, oy, oz = bundle.origin
+    window.millingStockCylinder = getattr(bundle, "milling_cylinder", None) is not None
     window.millingStockManual = True
     for attr, value in zip(
         ("XMinus", "XPlus", "YMinus", "YPlus", "ZMinus", "ZPlus"),
@@ -113,17 +140,13 @@ def apply_bundle(window, bundle, *, import_reference=False):
     ):
         setattr(window, "millingStock" + attr, value)
     if getattr(bundle, "version", 1) == 2:
-        window.millingTools = deepcopy(bundle.tools)
+        window.millingTools = bundle_tools(bundle)
         window.program_tool_inference = {}
         # Bundle coordinates are program-local; no persisted machine offsets may move them.
         window._simulation_bundle_version = 2  # pylint: disable=protected-access
     else:
         window._simulation_bundle_version = 1  # pylint: disable=protected-access
-        window.millingTools[f"T{bundle.tool_number}"] = {
-            **DEFAULT_MILLING_TOOL,
-            "diameter": bundle.tool_diameter,
-            "type": bundle.tool_type,
-        }
+        window.millingTools.update(bundle_tools(bundle))
     window._simulation_bundle_path = getattr(bundle, "manifest", None)  # pylint: disable=protected-access
     if import_reference and bundle.stl is not None:
         window.importStl(str(bundle.stl))
@@ -222,6 +245,36 @@ def _turning_stock(data, bounds, nc):
     return cylinder
 
 
+def _v2_milling_cylinder(data, bounds, turning):
+    if "millingCylinder" not in data:
+        return None
+    raw = data["millingCylinder"]
+    if turning or not isinstance(raw, list) or len(raw) != 5:
+        raise ValueError("Invalid milling cylinder")
+    milling = tuple(_finite_number(value) for value in raw)
+    x, y, diameter, low, high = milling
+    r = diameter / 2
+    if bounds != (x - r, x + r, y - r, y + r, low, high):
+        raise ValueError("Milling cylinder and stock envelope differ")
+    return milling
+
+
+def _v2_kinematics(data, turning):
+    profile = data.get("kinematics")
+    if profile is not None and (turning or not isinstance(profile, str) or profile not in load_catalog()):
+        raise ValueError("Invalid milling kinematics profile")
+    return profile
+
+
+def _v2_accuracy(data, turning):
+    accuracy = data.get("millingAccuracy")
+    if accuracy is not None and (
+        turning or isinstance(accuracy, bool) or not isinstance(accuracy, int) or not 0 <= accuracy <= 4
+    ):
+        raise ValueError("Expected milling accuracy from 0 to 4")
+    return accuracy
+
+
 def _read_v2(manifest, data):
     if data.get("units") != "mm" or data.get("dialect") not in ("fanuc_mill", "fanuc_turn"):
         raise ValueError("Bundle v2 requires millimetres and Fanuc Mill or Turn")
@@ -247,6 +300,9 @@ def _read_v2(manifest, data):
     files = _verify_v2_files(manifest, data)
     _verify_v2_nc(files["nc"], tools, wcs, turning=turning)
     cylinder = _turning_stock(data, bounds, files["nc"]) if turning else None
+    milling = _v2_milling_cylinder(data, bounds, turning)
+    profile = _v2_kinematics(data, turning)
+    accuracy = _v2_accuracy(data, turning)
     first_key = next(iter(tools))
     number = int(first_key[1:])
     tool = tools[first_key]
@@ -263,5 +319,51 @@ def _read_v2(manifest, data):
         2,
         tools,
         data["dialect"],
-        cylinder,
+        milling_cylinder=milling,
+        kinematics=profile,
+        accuracy=accuracy,
+        turning_stock=cylinder,
     )
+
+
+def _bundle_changes_document(manifest, changes, action):
+    if action == "create":
+        if manifest.exists():
+            raise ValueError("Manifest already exists")
+        return changes, None
+    original = manifest.read_text(encoding="utf-8")
+    document = json.loads(original, object_pairs_hook=_unique_fields)
+    validate_bundle_document(manifest, document)
+    if set(changes) - {"stock", "millingCylinder", "turningStock", "tools", "kinematics", "millingAccuracy"}:
+        raise ValueError("Unsupported simulation changes")
+    if "stl" in document and {"stock", "millingCylinder"} & changes.keys():
+        raise ValueError("Regenerate stock STL in MiniCAD before changing stock geometry")
+    document.update(changes)
+    if document.get("millingCylinder") is None:
+        document.pop("millingCylinder", None)
+    return document, original
+
+
+def _write_bundle_document(manifest, action, text, original):
+    if action == "create":
+        with manifest.open("x", encoding="utf-8") as stream:
+            stream.write(text)
+    elif action == "update":
+        if manifest.read_text(encoding="utf-8") != original:
+            raise ValueError("Manifest changed during validation")
+        atomic_write_text(manifest, text)
+
+
+def edit_bundle(path, changes, action):
+    """Create a v2 manifest or edit a validated v2 document without touching NC or STL."""
+    manifest = Path(path).expanduser().absolute()
+    if manifest.suffix.lower() != ".json" or manifest.is_symlink():
+        raise ValueError("Expected a JSON manifest")
+    manifest = manifest.resolve()
+    document, original = _bundle_changes_document(manifest, changes, action)
+    if document.get("version") != 2:
+        raise ValueError("Editing requires a v2 manifest")
+    bundle = validate_bundle_document(manifest, document)
+    text = json.dumps(document, indent=2, allow_nan=False)
+    _write_bundle_document(manifest, action, text, original)
+    return bundle

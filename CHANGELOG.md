@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.9.9 - 2026-12-19
+
+- Prefer milling for ambiguous FANUC programs in Auto mode and preserve explicit machine selection. Check the mode against 97 sample programs.
+- Simulate cylindrical milling stock from MiniCAD 0.9.38 on the GPU, including offsets, rewind and replay. Retain rectangular stock and the existing turning model.
+- Add Box and Cylinder stock shapes to the milling Stock dialog, including WCS-relative cylinder center, diameter and Z bounds with persisted selection.
+- Add the JSON catalog for templates, tool libraries, machine profiles, NC generators and simulation manifests. Trace and analyze can use verified bundle tools or the local library.
+- Report the machine mode and line-specific review findings for spindle state and rapid returns. Track FANUC milling spindle starts and stops and expose the input arc convention for trace.
+- Add an indexed A/C template and strengthen multiaxis conversion checks for tool, feed and motion type.
+
 ## 2.9.8 - 2026-11-22
 
 - Rework the landing page copy in both languages: remove decorative section labels and step numbering, drop figure captions that repeated the image description, and replace slogan headings with plain descriptions of the section.

@@ -151,6 +151,8 @@ class GpuStock:
         GL.glUniform1i(self.uniform(self.remove, "reset"), 1)
         GL.glUniform1f(self.uniform(self.remove, "top"), 0)
         self._rectangle(self.remove, (0, 0), self.shape, cancelled)
+        GL.glUniform2i(self.uniform(self.remove, "gridMax"), *map(int, self.cells - 1))
+        GL.glUniform1i(self.uniform(self.remove, "reset"), 2 if spec.cylindrical else 1)
         GL.glUniform1f(self.uniform(self.remove, "top"), float(self.extent[2]))
         self._rectangle(self.remove, (0, 0), self.cells, cancelled)
         GL.glUniform1i(self.uniform(self.remove, "reset"), 0)

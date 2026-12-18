@@ -87,7 +87,7 @@
         <translation>Свободное ПО, GPL-3.0-only. Без гарантий; см. Справка → FAQ → Лицензия.</translation>
     </message>
     <message>
-        <location filename="../app/ui/generated/dialogs/about.ui" line="162"/>
+        <location filename="../app/ui/generated/dialogs/about.ui" line="165"/>
         <source>© 2025–2026 MaestroFusion360</source>
         <translation>© 2025–2026 MaestroFusion360</translation>
     </message>
@@ -868,7 +868,7 @@ Select Auto or another valid profile.</source>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../app/main_window.py" line="652"/>
+        <location filename="../app/main_window.py" line="665"/>
         <source>Snippets are unavailable because snippets.db could not be read</source>
         <translation>Шаблоны недоступны: не удалось прочитать файл snippets.db</translation>
     </message>
@@ -878,7 +878,7 @@ Select Auto or another valid profile.</source>
         <translation>Перемещение %1 / %2</translation>
     </message>
     <message>
-        <location filename="../app/ui/windows/main_window_execution.py" line="647"/>
+        <location filename="../app/ui/windows/main_window_execution.py" line="660"/>
         <source>Trajectory exceeds the Auto Update limit of %1 points; press Update.</source>
         <translation>Траектория превышает предел автообновления в %1 точек; нажмите «Обновить».</translation>
     </message>
@@ -1392,7 +1392,7 @@ Select Auto or another valid profile.</source>
     </message>
     <message>
         <location filename="../app/ui/generated/main/main_window.ui" line="889"/>
-        <location filename="../app/main_window.py" line="684"/>
+        <location filename="../app/main_window.py" line="697"/>
         <source>Tool Library</source>
         <translation>Библиотека инструментов</translation>
     </message>
@@ -1490,82 +1490,82 @@ Select Auto or another valid profile.</source>
         <translation>Удалить пробелы</translation>
     </message>
     <message>
-        <location filename="../app/main_window.py" line="273"/>
+        <location filename="../app/main_window.py" line="286"/>
         <source>Rotary kinematics</source>
         <translation>Кинематика вращения</translation>
     </message>
     <message>
-        <location filename="../app/main_window.py" line="307"/>
+        <location filename="../app/main_window.py" line="320"/>
         <source>None</source>
         <translation>Нет</translation>
     </message>
     <message>
-        <location filename="../app/main_window.py" line="367"/>
+        <location filename="../app/main_window.py" line="380"/>
         <source>Stock</source>
         <translation>Заготовка</translation>
     </message>
     <message>
-        <location filename="../app/main_window.py" line="390"/>
+        <location filename="../app/main_window.py" line="403"/>
         <source>Insert Mesh into Plot View</source>
         <translation>Вставить mesh в графическое окно</translation>
     </message>
     <message>
-        <location filename="../app/main_window.py" line="413"/>
+        <location filename="../app/main_window.py" line="426"/>
         <source>Hole Calculator</source>
         <translation>Калькулятор отверстий</translation>
     </message>
     <message>
-        <location filename="../app/main_window.py" line="418"/>
+        <location filename="../app/main_window.py" line="431"/>
         <source>Pocket Calculator</source>
         <translation>Калькулятор карманов</translation>
     </message>
     <message>
-        <location filename="../app/main_window.py" line="423"/>
+        <location filename="../app/main_window.py" line="436"/>
         <source>Snippets</source>
         <translation>Шаблоны</translation>
     </message>
     <message>
-        <location filename="../app/main_window.py" line="428"/>
+        <location filename="../app/main_window.py" line="441"/>
         <source>Compare</source>
         <translation>Сравнить</translation>
     </message>
     <message>
-        <location filename="../app/main_window.py" line="485"/>
+        <location filename="../app/main_window.py" line="498"/>
         <source>Text File</source>
         <translation>Текстовый файл</translation>
     </message>
     <message>
-        <location filename="../app/main_window.py" line="486"/>
+        <location filename="../app/main_window.py" line="499"/>
         <source>ISO G-Code</source>
         <translation>ISO G-код</translation>
     </message>
     <message>
-        <location filename="../app/main_window.py" line="487"/>
+        <location filename="../app/main_window.py" line="500"/>
         <source>iTNC-code</source>
         <translation>iTNC-code</translation>
     </message>
     <message>
-        <location filename="../app/main_window.py" line="517"/>
+        <location filename="../app/main_window.py" line="530"/>
         <source>File Type</source>
         <translation>Тип файла</translation>
     </message>
     <message>
-        <location filename="../app/main_window.py" line="615"/>
+        <location filename="../app/main_window.py" line="628"/>
         <source>Reset to Default</source>
         <translation>Восстановить по умолчанию</translation>
     </message>
     <message>
-        <location filename="../app/main_window.py" line="676"/>
+        <location filename="../app/main_window.py" line="689"/>
         <source>Tool Library is unavailable because tools.db could not be read</source>
         <translation>Библиотека инструментов недоступна: не удалось прочитать tools.db</translation>
     </message>
     <message>
-        <location filename="../app/main_window.py" line="705"/>
+        <location filename="../app/main_window.py" line="718"/>
         <source>Cancelling CNC execution; close again when it has stopped.</source>
         <translation>Отмена выполнения ЧПУ; закройте окно ещё раз после остановки.</translation>
     </message>
     <message>
-        <location filename="../app/main_window.py" line="711"/>
+        <location filename="../app/main_window.py" line="724"/>
         <source>Cancelling stock preparation; close again when it has stopped.</source>
         <translation>Идёт отмена подготовки заготовки; закройте снова, когда она завершится.</translation>
     </message>
@@ -1583,39 +1583,39 @@ Select Auto or another valid profile.</source>
 &apos;%s&apos;</translation>
     </message>
     <message>
-        <location filename="../app/ui/windows/main_window_execution.py" line="354"/>
+        <location filename="../app/ui/windows/main_window_execution.py" line="358"/>
         <source>Cancelling CNC execution...</source>
         <translation>Отмена выполнения ЧПУ...</translation>
     </message>
     <message>
-        <location filename="../app/ui/windows/main_window_execution.py" line="520"/>
-        <location filename="../app/ui/windows/main_window_execution.py" line="717"/>
+        <location filename="../app/ui/windows/main_window_execution.py" line="527"/>
+        <location filename="../app/ui/windows/main_window_execution.py" line="730"/>
         <source>CNC execution</source>
         <translation>Выполнение ЧПУ</translation>
     </message>
     <message>
-        <location filename="../app/ui/windows/main_window_execution.py" line="522"/>
+        <location filename="../app/ui/windows/main_window_execution.py" line="529"/>
         <source>Executing CNC program…</source>
         <translation>Выполнение программы ЧПУ…</translation>
     </message>
     <message>
-        <location filename="../app/ui/windows/main_window_execution.py" line="523"/>
+        <location filename="../app/ui/windows/main_window_execution.py" line="530"/>
         <source>Cancelling CNC execution…</source>
         <translation>Отмена выполнения ЧПУ…</translation>
     </message>
     <message>
-        <location filename="../app/ui/windows/main_window_execution.py" line="719"/>
+        <location filename="../app/ui/windows/main_window_execution.py" line="732"/>
         <source>Building toolpath…</source>
         <translation>Построение траектории…</translation>
     </message>
     <message>
-        <location filename="../app/ui/windows/main_window_execution.py" line="521"/>
-        <location filename="../app/ui/windows/main_window_execution.py" line="718"/>
+        <location filename="../app/ui/windows/main_window_execution.py" line="528"/>
+        <location filename="../app/ui/windows/main_window_execution.py" line="731"/>
         <source>Updating plot…</source>
         <translation>Обновление графика…</translation>
     </message>
     <message>
-        <location filename="../app/ui/windows/main_window_execution.py" line="720"/>
+        <location filename="../app/ui/windows/main_window_execution.py" line="733"/>
         <source>Cancelling toolpath calculation…</source>
         <translation>Отмена расчёта траектории…</translation>
     </message>
@@ -1733,7 +1733,7 @@ Do you want to reload it from disk?</source>
 %s.</translation>
     </message>
     <message>
-        <location filename="../app/ui/windows/main_window_documents.py" line="573"/>
+        <location filename="../app/ui/windows/main_window_documents.py" line="585"/>
         <location filename="../app/ui/windows/main_window_file_ops.py" line="897"/>
         <source>%s[*] - Easy G-code Plot</source>
         <translation>%s[*] - Easy G-code Plot</translation>
@@ -1845,22 +1845,22 @@ Do you want to reload it from disk?</source>
         <translation>Сечение STL создано: {0:,} треугольников</translation>
     </message>
     <message>
-        <location filename="../app/ui/windows/main_window_milling_stock.py" line="510"/>
+        <location filename="../app/ui/windows/main_window_milling_stock.py" line="517"/>
         <source>STL quality reduced to limit file size.</source>
         <translation>Качество STL снижено для ограничения размера файла.</translation>
     </message>
     <message>
-        <location filename="../app/ui/windows/main_window_milling_stock.py" line="490"/>
+        <location filename="../app/ui/windows/main_window_milling_stock.py" line="497"/>
         <source>Writing stock STL...</source>
         <translation>Запись STL заготовки...</translation>
     </message>
     <message>
-        <location filename="../app/ui/windows/main_window_milling_stock.py" line="491"/>
+        <location filename="../app/ui/windows/main_window_milling_stock.py" line="498"/>
         <source>Cancelling stock STL export...</source>
         <translation>Отмена экспорта STL заготовки...</translation>
     </message>
     <message>
-        <location filename="../app/ui/windows/main_window_milling_stock.py" line="508"/>
+        <location filename="../app/ui/windows/main_window_milling_stock.py" line="515"/>
         <source>STL: {0} triangles</source>
         <translation>STL: {0} треугольников</translation>
     </message>
@@ -1890,7 +1890,7 @@ Do you want to reload it from disk?</source>
         <translation>Для снятия заготовки нужна полная токарная программа.</translation>
     </message>
     <message>
-        <location filename="../app/ui/windows/main_window_milling_stock.py" line="268"/>
+        <location filename="../app/ui/windows/main_window_milling_stock.py" line="275"/>
         <location filename="../app/ui/windows/main_window_stock.py" line="252"/>
         <source>Stock Removal is unavailable: {0}</source>
         <translation>Снятие заготовки недоступно: {0}</translation>
@@ -2075,51 +2075,51 @@ Do you want to reload it from disk?</source>
         <translation>Введите координаты модели и задайте базовую точку.</translation>
     </message>
     <message>
-        <location filename="../app/main_window.py" line="370"/>
+        <location filename="../app/main_window.py" line="383"/>
         <source>Configure Stock Removal</source>
         <translation>Параметры симуляции съёма материала</translation>
     </message>
     <message>
-        <location filename="../app/ui/windows/main_window_milling_stock.py" line="270"/>
-        <location filename="../app/main_window.py" line="373"/>
+        <location filename="../app/ui/windows/main_window_milling_stock.py" line="277"/>
+        <location filename="../app/main_window.py" line="386"/>
         <source>Stock Removal</source>
         <translation>Съём материала</translation>
     </message>
     <message>
-        <location filename="../app/main_window.py" line="378"/>
+        <location filename="../app/main_window.py" line="391"/>
         <source>Toggle stock simulation (3-axis milling or turning)</source>
         <translation>Включить или выключить симуляцию съёма материала (трёхосевое фрезерование или точение)</translation>
     </message>
     <message>
-        <location filename="../app/ui/windows/main_window_milling_stock.py" line="432"/>
-        <location filename="../app/ui/windows/main_window_milling_stock.py" line="471"/>
-        <location filename="../app/ui/windows/main_window_milling_stock.py" line="489"/>
-        <location filename="../app/main_window.py" line="383"/>
+        <location filename="../app/ui/windows/main_window_milling_stock.py" line="439"/>
+        <location filename="../app/ui/windows/main_window_milling_stock.py" line="478"/>
+        <location filename="../app/ui/windows/main_window_milling_stock.py" line="496"/>
+        <location filename="../app/main_window.py" line="396"/>
         <source>Save stock as STL</source>
         <translation>Сохранить заготовку в STL</translation>
     </message>
     <message>
-        <location filename="../app/ui/windows/main_window_milling_stock.py" line="160"/>
+        <location filename="../app/ui/windows/main_window_milling_stock.py" line="166"/>
         <source>Milling stock configured</source>
         <translation>Заготовка для фрезерования настроена</translation>
     </message>
     <message>
-        <location filename="../app/ui/windows/main_window_milling_stock.py" line="182"/>
+        <location filename="../app/ui/windows/main_window_milling_stock.py" line="189"/>
         <source>Stock Removal needs a complete milling toolpath.</source>
         <translation>Для симуляции съёма материала требуется полностью рассчитанная траектория фрезерования.</translation>
     </message>
     <message>
-        <location filename="../app/ui/windows/main_window_milling_stock.py" line="191"/>
+        <location filename="../app/ui/windows/main_window_milling_stock.py" line="198"/>
         <source>3-axis milling stock requires FANUC, native SINUMERIK or iTNC input.</source>
         <translation>Симуляция трёхосевого фрезерования доступна для FANUC, SINUMERIK и iTNC.</translation>
     </message>
     <message>
-        <location filename="../app/ui/windows/main_window_milling_stock.py" line="236"/>
+        <location filename="../app/ui/windows/main_window_milling_stock.py" line="243"/>
         <source>Stock Removal: missing tool(s) {0}; default cutter used. Removal geometry may be inaccurate.</source>
         <translation>Съём материала: отсутствуют инструменты {0}; используется фреза по умолчанию. Геометрия съёма может быть неточной.</translation>
     </message>
     <message>
-        <location filename="../app/ui/windows/main_window_milling_stock.py" line="446"/>
+        <location filename="../app/ui/windows/main_window_milling_stock.py" line="453"/>
         <source>Wait for stock frame cancellation before exporting.</source>
         <translation>Дождитесь отмены расчёта заготовки перед экспортом.</translation>
     </message>
@@ -2960,7 +2960,7 @@ Do you want to reload it from disk?</source>
     </message>
     <message>
         <location filename="../app/ui/generated/dialogs/options.ui" line="836"/>
-        <location filename="../app/main_window.py" line="546"/>
+        <location filename="../app/main_window.py" line="559"/>
         <source>Playback speed</source>
         <translation>Скорость воспроизведения</translation>
     </message>
@@ -5189,7 +5189,7 @@ Do you want to reload it from disk?</source>
         <translation>Инструмент</translation>
     </message>
     <message>
-        <location filename="../app/ui/windows/main_window_execution.py" line="1034"/>
+        <location filename="../app/ui/windows/main_window_execution.py" line="1047"/>
         <source>No Data Available</source>
         <translation>Нет данных</translation>
     </message>
@@ -5294,19 +5294,19 @@ Do you want to reload it from disk?</source>
     </message>
     <message>
         <location filename="../app/ui/generated/dialogs/stock.ui" line="119"/>
-        <location filename="../app/ui/dialogs/stock_dialog.py" line="139"/>
+        <location filename="../app/ui/dialogs/stock_dialog.py" line="195"/>
         <source>Accuracy</source>
         <translation>Точность</translation>
     </message>
     <message>
         <location filename="../app/ui/generated/dialogs/stock.ui" line="126"/>
-        <location filename="../app/ui/dialogs/stock_dialog.py" line="135"/>
+        <location filename="../app/ui/dialogs/stock_dialog.py" line="191"/>
         <source>Higher accuracy gives a finer stock model and uses more processing time.</source>
         <translation>Более высокая точность даёт более детальную модель заготовки и требует больше времени.</translation>
     </message>
     <message>
         <location filename="../app/ui/generated/dialogs/stock.ui" line="155"/>
-        <location filename="../app/ui/dialogs/stock_dialog.py" line="114"/>
+        <location filename="../app/ui/dialogs/stock_dialog.py" line="137"/>
         <source>Inches</source>
         <translation>Дюймы</translation>
     </message>
@@ -5316,57 +5316,87 @@ Do you want to reload it from disk?</source>
         <translation>Сбросить на авто</translation>
     </message>
     <message>
-        <location filename="../app/ui/dialogs/stock_dialog.py" line="80"/>
+        <location filename="../app/ui/dialogs/stock_dialog.py" line="81"/>
         <source>Turning</source>
         <translation>Точение</translation>
     </message>
     <message>
-        <location filename="../app/ui/dialogs/stock_dialog.py" line="121"/>
-        <source>Milling</source>
-        <translation>Фрезерование</translation>
-    </message>
-    <message>
-        <location filename="../app/ui/dialogs/stock_dialog.py" line="86"/>
-        <source>Manual stock box</source>
+        <location filename="../app/ui/dialogs/stock_dialog.py" line="88"/>
+        <source>Manual stock</source>
         <translation>Задать границы заготовки вручную</translation>
     </message>
     <message>
-        <location filename="../app/ui/dialogs/stock_dialog.py" line="91"/>
+        <location filename="../app/ui/dialogs/stock_dialog.py" line="93"/>
+        <source>Box</source>
+        <translation>Параллелепипед</translation>
+    </message>
+    <message>
+        <location filename="../app/ui/dialogs/stock_dialog.py" line="94"/>
+        <source>Cylinder</source>
+        <translation>Цилиндр</translation>
+    </message>
+    <message>
+        <location filename="../app/ui/dialogs/stock_dialog.py" line="96"/>
+        <source>Stock shape</source>
+        <translation>Форма заготовки</translation>
+    </message>
+    <message>
+        <location filename="../app/ui/dialogs/stock_dialog.py" line="99"/>
         <source>X- from WCS</source>
         <translation>X− относительно СК детали</translation>
     </message>
     <message>
-        <location filename="../app/ui/dialogs/stock_dialog.py" line="92"/>
+        <location filename="../app/ui/dialogs/stock_dialog.py" line="100"/>
         <source>X+ from WCS</source>
         <translation>X+ относительно СК детали</translation>
     </message>
     <message>
-        <location filename="../app/ui/dialogs/stock_dialog.py" line="93"/>
+        <location filename="../app/ui/dialogs/stock_dialog.py" line="101"/>
         <source>Y- from WCS</source>
         <translation>Y− относительно СК детали</translation>
     </message>
     <message>
-        <location filename="../app/ui/dialogs/stock_dialog.py" line="94"/>
+        <location filename="../app/ui/dialogs/stock_dialog.py" line="102"/>
         <source>Y+ from WCS</source>
         <translation>Y+ относительно СК детали</translation>
     </message>
     <message>
-        <location filename="../app/ui/dialogs/stock_dialog.py" line="95"/>
+        <location filename="../app/ui/dialogs/stock_dialog.py" line="107"/>
+        <source>Center X from WCS</source>
+        <translation>Центр X относительно СК детали</translation>
+    </message>
+    <message>
+        <location filename="../app/ui/dialogs/stock_dialog.py" line="108"/>
+        <source>Center Y from WCS</source>
+        <translation>Центр Y относительно СК детали</translation>
+    </message>
+    <message>
+        <location filename="../app/ui/dialogs/stock_dialog.py" line="109"/>
+        <source>Diameter</source>
+        <translation>Диаметр</translation>
+    </message>
+    <message>
+        <location filename="../app/ui/dialogs/stock_dialog.py" line="122"/>
         <source>Z- from WCS</source>
         <translation>Z− относительно СК детали</translation>
     </message>
     <message>
-        <location filename="../app/ui/dialogs/stock_dialog.py" line="96"/>
+        <location filename="../app/ui/dialogs/stock_dialog.py" line="123"/>
         <source>Z+ from WCS</source>
         <translation>Z+ относительно СК детали</translation>
     </message>
     <message>
-        <location filename="../app/ui/dialogs/stock_dialog.py" line="110"/>
+        <location filename="../app/ui/dialogs/stock_dialog.py" line="145"/>
+        <source>Milling</source>
+        <translation>Фрезерование</translation>
+    </message>
+    <message>
+        <location filename="../app/ui/dialogs/stock_dialog.py" line="129"/>
         <source>Automatic stock allowance</source>
         <translation>Припуск для автоматического расчёта</translation>
     </message>
     <message>
-        <location filename="../app/ui/dialogs/stock_dialog.py" line="118"/>
+        <location filename="../app/ui/dialogs/stock_dialog.py" line="141"/>
         <source>Use automatic bounds</source>
         <translation>Определить границы автоматически</translation>
     </message>
@@ -6105,32 +6135,32 @@ Insert the simplified mesh?</source>
         <translation>Куб видов</translation>
     </message>
     <message>
-        <location filename="../app/ui/plot/view_cube.py" line="39"/>
+        <location filename="../app/ui/plot/view_cube.py" line="57"/>
         <source>Left</source>
         <translation>Слева</translation>
     </message>
     <message>
-        <location filename="../app/ui/plot/view_cube.py" line="39"/>
+        <location filename="../app/ui/plot/view_cube.py" line="57"/>
         <source>Right</source>
         <translation>Справа</translation>
     </message>
     <message>
-        <location filename="../app/ui/plot/view_cube.py" line="40"/>
+        <location filename="../app/ui/plot/view_cube.py" line="58"/>
         <source>Front</source>
         <translation>Спереди</translation>
     </message>
     <message>
-        <location filename="../app/ui/plot/view_cube.py" line="40"/>
+        <location filename="../app/ui/plot/view_cube.py" line="58"/>
         <source>Back</source>
         <translation>Сзади</translation>
     </message>
     <message>
-        <location filename="../app/ui/plot/view_cube.py" line="41"/>
+        <location filename="../app/ui/plot/view_cube.py" line="59"/>
         <source>Bottom</source>
         <translation>Снизу</translation>
     </message>
     <message>
-        <location filename="../app/ui/plot/view_cube.py" line="41"/>
+        <location filename="../app/ui/plot/view_cube.py" line="59"/>
         <source>Top</source>
         <translation>Сверху</translation>
     </message>

@@ -83,6 +83,7 @@ _STOCK_SETTINGS = (
     _SettingSpec("RESOLUTION", "turnStockResolution", 0.5, float),
     _SettingSpec("FRONT_ALLOWANCE", "turnStockFrontAllowance", 2.0, float),
     _SettingSpec("MILL_MANUAL", "millingStockManual", False, bool),
+    _SettingSpec("MILL_CYLINDER", "millingStockCylinder", False, bool),
     _SettingSpec("MILL_ALLOWANCE", "millingStockAllowance", 3.0, float),
     _SettingSpec("MILL_RESOLUTION", "millingStockResolution", 1.0, float),
     _SettingSpec("MILL_ACCURACY", "millingStockAccuracy", 2, int, lambda value: max(0, min(4, int(value)))),
