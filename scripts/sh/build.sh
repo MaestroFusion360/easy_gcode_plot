@@ -77,6 +77,8 @@ arguments=(
     --exclude-module PySide2
     --exclude-module PyQt5
     --collect-submodules app.gcode.export
+    --collect-submodules OpenGL.platform
+    --collect-submodules OpenGL.arrays
     --hidden-import app.gcode.kernel.frontend._native_parser
     --hidden-import app.tools._native_discovery
     --hidden-import app.gcode.stock._native_turning_collision
@@ -93,7 +95,7 @@ if [[ "$console" == true ]]; then
     exit 0
 fi
 
-"$python" "${arguments[@]}" --collect-submodules OpenGL.platform --collect-submodules OpenGL.arrays \
+"$python" "${arguments[@]}" \
     --name easy_gcode_plot --windowed "$project_root/main.py"
 write_checksum easy_gcode_plot
 "$python" "${arguments[@]}" --name easy_gcode_plot_cli --console "$project_root/cli_main.py"

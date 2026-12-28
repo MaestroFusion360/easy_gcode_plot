@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import difflib
+import hashlib
 import json
 import os
 import subprocess
@@ -213,6 +214,10 @@ def _add_simulate_command(sub) -> None:
     )
     simulate.add_argument("file", type=Path, help="NC program to simulate")
     simulate.add_argument("--bundle", type=Path, help="MiniCAD simulation.json manifest")
+    simulate.add_argument(
+        "--verify", action="store_true", help="Run stock verification without opening the GUI and return JSON"
+    )
+    simulate.add_argument("-o", "--output", type=Path, help="Save the verification JSON report (requires --verify)")
     simulate.add_argument(
         "--lang",
         choices=("fanuc_turn", "fanuc_mill"),
@@ -684,27 +689,100 @@ def _native_runtime_ready() -> bool:
     return True
 
 
+def _file_sha256(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _run_simulation_verification(path, args):
+    from app.integration.simulation_verification import (  # pylint: disable=import-outside-toplevel
+        LIMITATIONS,
+        verify_stock,
+    )
+
+    validate_output_paths(path, args.output, None)
+    program_hash = _file_sha256(path)
+    manifest_hash = _file_sha256(args.bundle) if args.bundle else None
+    bundle = _simulation_bundle(path, args)
+    if bundle:
+        _validate_bundle_paths(bundle, args)
+    _source, result = _load(path, args.lang, "utf-8", bundle=bundle, kinematics=bundle.kinematics if bundle else None)
+    collisions, stock, reason = verify_stock(result, bundle)
+    if program_hash != _file_sha256(path) or (bundle and manifest_hash != _file_sha256(bundle.manifest)):
+        raise ValueError("Simulation input changed during verification")
+    complete = result.ok and result.complete and stock["status"] == "computed"
+    review = _review_findings(result)
+    warnings = any(item.severity == "warning" for item in result.diagnostics) or any(
+        item["severity"] == "warning" for item in review
+    )
+    issues = [reason] if reason else []
+    if warnings:
+        issues.append("Execution diagnostics or review warnings require attention")
+    if result.program_end is None:
+        issues.append("NC execution has no explicit program end")
+    verdict = (
+        "failed"
+        if not result.ok or collisions["status"] == "detected"
+        else "passed"
+        if complete and not issues
+        else "inconclusive"
+    )
+    report = {
+        "kind": "egp.simulation.verification",
+        "version": 1,
+        "programSha256": program_hash,
+        "manifestSha256": manifest_hash,
+        "dialect": result.language,
+        "completion": "complete" if complete else "incomplete",
+        "verdict": verdict,
+        "analysis": {
+            "ok": result.ok,
+            "complete": result.complete,
+            "programEnd": result.program_end,
+            "motionCount": len(result.motions),
+            "diagnostics": [asdict(item) for item in result.diagnostics],
+            "review": review,
+        },
+        "collisions": collisions,
+        "stock": stock,
+        "issues": issues,
+        "limitations": list(LIMITATIONS),
+    }
+    payload = json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False)
+    if args.output is not None:
+        _write(args.output, payload)
+    print(payload)
+    return 0 if verdict == "passed" else 2
+
+
+def _simulation_bundle(path, args):
+    if args.bundle is None:
+        return None
+    bundle = read_bundle(args.bundle)
+    if args.lang is None:
+        args.lang = bundle.dialect
+    if args.lang != bundle.dialect:
+        raise ValueError("Language must match bundle dialect")
+    if bundle.nc != path:
+        raise ValueError("NC path does not match bundle")
+    return bundle
+
+
 def _run_simulate(args: argparse.Namespace) -> int:
-    """Use the existing GUI stock simulator, including in packaged CLI builds."""
+    """Use the existing stock simulator in playback or verification mode."""
+    if args.output is not None and not args.verify:
+        print("Simulate error: --output requires --verify", file=sys.stderr)
+        return 2
     path = args.file.expanduser().resolve()
     if not path.is_file() or path.suffix.casefold() == ".stl":
         print(f"Simulate error: NC program not found: {path}", file=sys.stderr)
         return 2
-    bundle = None
-    if args.bundle is not None:
-        try:
-            bundle = read_bundle(args.bundle)
-        except (OSError, ValueError, KeyError, TypeError) as exc:
-            print(f"Simulate error: {exc}", file=sys.stderr)
-            return 2
-        if args.lang is None:
-            args.lang = bundle.dialect
-        if args.lang != bundle.dialect:
-            print("Simulate error: language must match bundle dialect", file=sys.stderr)
-            return 2
-        if bundle.nc != path:
-            print("Simulate error: NC path does not match bundle", file=sys.stderr)
-            return 2
+    try:
+        if args.verify:
+            return _run_simulation_verification(path, args)
+        bundle = _simulation_bundle(path, args)
+    except (OSError, UnicodeError, ValueError, RuntimeError, KeyError, TypeError) as exc:
+        print(f"Simulate error: {exc}", file=sys.stderr)
+        return 2
     if getattr(sys, "frozen", False):
         return _run_frozen_simulate(path, args.lang, args.bundle)
     return _run_source_simulate(path, args.lang, bundle)

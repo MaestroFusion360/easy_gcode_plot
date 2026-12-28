@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="app-version" content="2.9.9" />
+    <meta name="app-version" content="2.9.10" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
@@ -18,7 +18,7 @@
       content="Edit G-code, inspect toolpaths in 3D, generate geometry, analyze programs and export calculated execution."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Easy G-Code Plot 2.9.9" />
+    <meta property="og:title" content="Easy G-Code Plot 2.9.10" />
     <meta
       property="og:url"
       content="https://maestrofusion360.github.io/easy_gcode_plot/"
@@ -44,7 +44,7 @@
     <a class="brand" href="index.html"
       ><img src="assets/logo.svg" width="36" height="36" alt="" /><span
         >Easy G-Code Plot</span
-      ><span class="version">2.9.9</span></a
+      ><span class="version">2.9.10</span></a
     >
     <button
       class="nav-toggle"
@@ -82,13 +82,13 @@
       <a
         class="button primary"
         data-windows-download="gui"
-        href="https://github.com/MaestroFusion360/easy_gcode_plot/releases/download/v2.9.9/Easy-G-Code-Plot-2.9.9-Windows-x64.exe"
+        href="https://github.com/MaestroFusion360/easy_gcode_plot/releases/download/v2.9.10/Easy-G-Code-Plot-2.9.10-Windows-x64.exe"
         >Download for Windows <span aria-hidden="true">↗</span></a
       >
       <a
         class="button"
         data-linux-download="archive"
-        href="https://github.com/MaestroFusion360/easy_gcode_plot/releases/download/v2.9.9/Easy-G-Code-Plot-2.9.9-Linux-x64.tar.gz"
+        href="https://github.com/MaestroFusion360/easy_gcode_plot/releases/download/v2.9.10/Easy-G-Code-Plot-2.9.10-Linux-x64.tar.gz"
         >Download for Linux (.tar.gz)</a
       ><a class="button" href="#visualization"
         >Explore the app <span aria-hidden="true">↓</span></a
@@ -96,7 +96,7 @@
       <a
         class="button"
         data-windows-download="cli"
-        href="https://github.com/MaestroFusion360/easy_gcode_plot/releases/download/v2.9.9/easy_gcode_plot_cli.exe"
+        href="https://github.com/MaestroFusion360/easy_gcode_plot/releases/download/v2.9.10/easy_gcode_plot_cli.exe"
         >Download CLI for Windows</a
       >
       <a
@@ -132,15 +132,15 @@
         loop
         playsinline
         controls
-        poster="assets-optimized/easy_gcode_plot-poster.webp?v=2.9.9-demo2"
+        poster="assets-optimized/easy_gcode_plot-poster.webp?v=2.9.10-demo2"
         preload="none"
         aria-label="Toolpath demonstration in Easy G-Code Plot"
       >
         <source
-          src="assets-optimized/easy_gcode_plot.mp4?v=2.9.9-demo2"
+          src="assets-optimized/easy_gcode_plot.mp4?v=2.9.10-demo2"
           type="video/mp4"
         />
-        <a href="assets-optimized/easy_gcode_plot.mp4?v=2.9.9-demo2"
+        <a href="assets-optimized/easy_gcode_plot.mp4?v=2.9.10-demo2"
           >Open the video</a
         >
       </video>
@@ -157,7 +157,7 @@
     <figcaption>
       <a
         data-video-viewer
-        href="assets-optimized/easy_gcode_plot.mp4?v=2.9.9-demo2"
+        href="assets-optimized/easy_gcode_plot.mp4?v=2.9.10-demo2"
         >Watch the demo ↗</a
       >
     </figcaption>
@@ -2642,7 +2642,7 @@ X17.0
   <h3>HEIDENHAIN iTNC 530 — native Klartext</h3>
   <p class="prose">
     Native three-axis, indexed 3+2 and AC/BC table TCP input in version
-    2.9.9. Opening .h/.H selects Klartext automatically; iTNC-code
+    2.9.10. Opening .h/.H selects Klartext automatically; iTNC-code
     selects it manually. Unsupported execution stops at the source block with a
     diagnostic.
   </p>
@@ -2855,7 +2855,7 @@ X17.0
     </div>
     <p class="section-intro">
       Compare MDI, text comparison, FANUC, SINUMERIK and HEIDENHAIN support.
-      Updated for 2.9.9, with sources, tested scope and explicit
+      Updated for 2.9.10, with sources, tested scope and explicit
       unknowns.
     </p>
   </div>
@@ -2873,7 +2873,7 @@ X17.0
 <details class="reference-panel"><summary>Document and controller features retained from earlier releases</summary><div class="reference-body"><ul><li>MDI and Compare were introduced in 2.4.0; native HEIDENHAIN input and three-axis execution in 2.5.0; RND/CHF contour geometry in 2.6.0.</li><li>MDI keeps multiple NC programs in one workspace. The application starts with one empty milling document. Use <strong>+ / File → New</strong>, the document-list arrow and <strong>× / Ctrl+W</strong> to create, select and close documents. Opening an already open file selects its existing buffer; opening a different file preserves nonempty documents and their unsaved edits. Close All and application exit check each modified document for Save, Discard or Cancel.</li><li>Each document retains its text and undo history, cursor/selection, encoding, machine mode, source overrides, current-program tools, cached execution, view direction and playback position. Stock settings, STL objects and STL edit history also belong to the document. Shared Options, saved libraries, WCS/Home and rotary selection remain application preferences; changed shared CNC inputs make an inactive cached trace stale on selection. Finish or cancel pending editing dialogs before switching documents.</li><li><strong>CNC Functions → Compare</strong> opens two read-only text panes with file selectors, a resizable splitter and synchronized vertical/horizontal scrolling. Sources can be open MDI buffers, including unsaved text, or independently selected disk files decoded through the existing UTF-8/legacy mechanism. Yellow marks changed lines, green added lines and red removed lines; display padding aligns corresponding rows. Refresh reloads selected disk files and rereads MDI buffers without replacing unsaved documents. Copying and both application themes are supported. The command participates in Hotkeys and Customize Toolbars.</li><li>Easy Compare is an ordinary line diff: spacing, block numbers and comments remain significant; CRLF/LF line endings are normalized. It does not merge/edit sources, save/print diff reports or compare CNC semantics, geometry or toolpaths. These limits distinguish it from CIMCO&#x27;s configurable File Compare; they do not change the execution kernel or export capabilities.</li><li>Menu groups follow the document workflow. <strong>View → STL Objects</strong> opens the scene panel; <strong>CNC Functions → Tokens/Variables</strong> opens the inspector. <strong>Settings → Options</strong> contains editor, plot, hotkey, postprocessor and rotary-profile preferences. Customize Toolbars restores compact default groups while leaving saved button selections intact until an explicit reset; printing, clipboard/formatting buttons and calculators are optional.</li><li><strong>iTNC-code</strong> provides highlighting for native Klartext input. <code>.h</code>/<code>.H</code> opens with a native immutable AST and three-axis execution for <code>L/CC/C/CR/CT/LP/CP</code>, <code>APPR/DEP</code>, tools, feeds, spindle, <code>M91</code>, Q parameters, label flow and drilling/boring/tapping cycles; Cycle 32 retains smoothing metadata. <code>RND</code>/<code>CHF</code> construct programmed-contour geometry before existing RL/RR/R0 compensation. Configured rotary indexing, PLANE SPATIAL/RESET and AC/BC table M128/TCPM execution are available in 2.7.0. Tool offsets DL/DR/DR2, auxiliary axes and <code>M120</code> remain unsupported. See <a href="https://github.com/MaestroFusion360/easy_gcode_plot/blob/main/FAQ.md#heidenhain-itnc-530-input">the iTNC input coverage in the FAQ</a> and section 4 below. The existing Heidenhain export post has separate coverage.</li></ul></div></details>
 <details class="reference-panel"><summary>Editor and document workflow</summary><div class="reference-body"><div class="table-wrap" tabindex="0" role="region" aria-label="Comparison table"><table><thead><tr><th scope="col">Feature</th><th scope="col">CIMCO Edit 8</th><th scope="col">Easy G-Code Plot 2.9.0</th><th scope="col">Assessment</th></tr></thead><tbody><tr><td>Multiple open programs / MDI</td><td>✅ multiple file windows <span class="source-ref">[C7]</span></td><td>✅ independent buffers and document scenes; compact controls without visible tabs <span class="source-ref">[E]</span></td><td>Both support multiple programs; window organization differs</td></tr><tr><td>Side-by-side text comparison</td><td>✅ two-pane comparison with colored differences <span class="source-ref">[C7]</span></td><td>✅ read-only aligned line diff; changed/added/removed colors and synchronized scrolling <span class="source-ref">[E]</span></td><td>≈ feature present; comparison options differ</td></tr><tr><td>Compare unsaved open buffers and disk files</td><td>? exact unsaved-buffer contract not established here</td><td>✅ current MDI text or independent disk snapshots; no document replacement <span class="source-ref">[E]</span></td><td>Easy behavior is covered by regression tests</td></tr><tr><td>Ignore formatting or selected text categories</td><td>✅ optional ignoring of block numbers, spaces, comments, case and numeric formatting <span class="source-ref">[C9]</span></td><td>❌ no such filters; ordinary text diff with normalized line endings <span class="source-ref">[E]</span></td><td>CIMCO offers additional comparison filters</td></tr><tr><td>Editing / synchronizing differences</td><td>✅ editing modes and difference synchronization documented <span class="source-ref">[C9]</span></td><td>❌ read-only; no merge or synchronization of source text <span class="source-ref">[E]</span></td><td>Different scope; synchronized scrolling is not merging</td></tr><tr><td>Print a comparison report</td><td>✅ side-by-side/differences printing [C8, C9]</td><td>❌ no diff-report printing or saving <span class="source-ref">[E]</span></td><td>Separate from Easy&#x27;s existing CNC export and plot printing</td></tr><tr><td>Token/diagnostic filters</td><td>? equivalent V8 workflow not established here</td><td>✅ All/Warnings/Errors, shown/total count and case-insensitive text search; copying and CSV respect filters. Opening/refreshing reuses the current execution result <span class="source-ref">[E]</span></td><td><a href="https://github.com/MaestroFusion360/easy_gcode_plot/blob/main/FAQ.md#what-is-the-tokens-tab">Tokens workflow</a>; filtering does not recalculate; missing/stale results require analysis</td></tr><tr><td>Missing/incompatible rotary profile</td><td>? equivalent notification not established here</td><td>✅ persistent plot notice with detected axes and source line; direct profile selection and editor navigation, including zero-angle addresses <span class="source-ref">[E]</span></td><td><a href="https://github.com/MaestroFusion360/easy_gcode_plot/blob/main/FAQ.md#how-is-indexed-rotary-milling-handled">Rotary workflow</a>; machine geometry is not inferred from axis letters</td></tr><tr><td>Controller variable inspector</td><td>? equivalent snapshot coverage not established here</td><td>✅ Variables: FANUC numbered/named, SINUMERIK R/named and HEIDENHAIN Q/QL/QR snapshots; dialect, source line and occurrence context, numeric ordering and CSV <span class="source-ref">[E]</span></td><td><a href="https://github.com/MaestroFusion360/easy_gcode_plot/blob/main/FAQ.md#what-is-the-variables-tab">Recorded variable state</a>; playback reads existing execution snapshots</td></tr></tbody></table></div>
 <p>Implementation and regressions: <a href="https://github.com/MaestroFusion360/easy_gcode_plot/blob/main/app/ui/windows/main_window_documents.py">MDI</a>, <a href="https://github.com/MaestroFusion360/easy_gcode_plot/blob/main/tests/gui/test_documents.py">MDI tests</a>, <a href="https://github.com/MaestroFusion360/easy_gcode_plot/blob/main/app/ui/dialogs/compare.py">Compare</a>, <a href="https://github.com/MaestroFusion360/easy_gcode_plot/blob/main/app/ui/generated/dialogs/compare.ui">Designer dialog</a>, <a href="https://github.com/MaestroFusion360/easy_gcode_plot/blob/main/tests/gui/test_compare.py">Compare tests</a>, <a href="https://github.com/MaestroFusion360/easy_gcode_plot/blob/main/app/ui/support/hotkeys.py">Hotkeys</a>, <a href="https://github.com/MaestroFusion360/easy_gcode_plot/blob/main/app/ui/support/toolbar_settings.py">toolbar customization</a>.</p></div></details>
-<details class="reference-panel"><summary>Backplot capabilities in the current version</summary><div class="reference-body"><ul><li>G0 stock contact is visualized in both machining modes. Milling GPU removal retains a rapid-damage marker in the height field; turning marks the intersection with remaining material without removing it on G0, restores marks on rewind and clips them as later cuts remove the affected material. Neither model checks holders, fixtures or machine components.</li><li>Settings → Options → Rotary Kinematics contains 24 read-only built-in configurations, named user copies, table/head ownership, signed direction vectors, joint order and visibility. Optional paired Min/Max angular limits on user copies produce nonblocking source-line warnings; they do not alter geometry, wrap angles or select another inverse solution.</li><li>Milling 3D picking selects sampled lines and arcs by camera depth and synchronizes the editor and playback occurrence. Shift+left-click remains the default. Settings → Options → General → Cimco Like Picking enables left-click selection and right-button panning, with a context menu on a right-click without dragging.</li><li>Measure provides two-point coordinates and distances in fixed XY/XZ/YZ and turning views. It has priority over trajectory picking while active; turning displays diameter coordinates separately from physical distances. Measure in a free 3D view remains outside its scope.</li><li>The 2.0 release adds 3D Stock Removal for three-axis FANUC and native SINUMERIK milling, alongside existing 2D turning stock removal; 2.5.0 extends it to native HEIDENHAIN iTNC three-axis Klartext. The current comparison includes the 2.7.0 native rotary execution updates.</li><li>Milling removal runs on the GPU using configured cutter geometry and a sampled height field. It supports box stock, vertical cutters, playback/rewind, five Accuracy levels and STL export of the current machining stage. OpenGL 4.3 is required; rotary/TCP removal, undercuts and subtraction from imported STL solids are outside this model.</li><li>Milling and turning use the same Stock Removal button and Stock dialog, with settings for the active machining mode. Imported STL models remain visual references.</li><li>Previously checked FANUC/SINUMERIK comparison rows retain their recorded evidence; they have not undergone a new paired CIMCO review. This does not imply unchanged language support: native HEIDENHAIN execution was added in 2.5.0 and RND/CHF geometry in 2.6.0. Stock removal is distinct from full machine collision simulation.</li></ul></div></details>
+<details class="reference-panel"><summary>Backplot capabilities in the current version</summary><div class="reference-body"><ul><li>G0 stock contact is visualized in both machining modes. Milling GPU removal retains a rapid-damage marker in the height field; turning marks the intersection with remaining material without removing it on G0, restores marks on rewind and clips them as later cuts remove the affected material. Neither model checks holders, fixtures or machine components.</li><li>Settings → Options → Rotary Kinematics contains 24 read-only built-in configurations, named user copies, table/head ownership, signed direction vectors, joint order and visibility. Optional paired Min/Max angular limits on user copies produce nonblocking source-line warnings; they do not alter geometry, wrap angles or select another inverse solution.</li><li>Milling 3D picking selects sampled lines and arcs by camera depth and synchronizes the editor and playback occurrence. Shift+left-click remains the default. Settings → Options → General → Cimco Like Picking enables left-click selection and right-button panning, with a context menu on a right-click without dragging.</li><li>Measure provides two-point coordinates and distances in fixed XY/XZ/YZ and turning views. It has priority over trajectory picking while active; turning displays diameter coordinates separately from physical distances. Measure in a free 3D view remains outside its scope.</li><li>The 2.0 release adds 3D Stock Removal for three-axis FANUC and native SINUMERIK milling, alongside existing 2D turning stock removal; 2.5.0 extends it to native HEIDENHAIN iTNC three-axis Klartext. The current comparison includes the 2.7.0 native rotary execution updates.</li><li>Milling removal runs on the GPU using configured cutter geometry and a sampled height field. It supports box and cylindrical stock, vertical cutters, playback/rewind, five Accuracy levels and STL export of the current machining stage. OpenGL 4.3 is required; rotary/TCP removal, undercuts and subtraction from imported STL solids are outside this model.</li><li>Milling and turning use the same Stock Removal button and Stock dialog, with settings for the active machining mode. Imported STL models remain visual references.</li><li>Previously checked FANUC/SINUMERIK comparison rows retain their recorded evidence; they have not undergone a new paired CIMCO review. This does not imply unchanged language support: native HEIDENHAIN execution was added in 2.5.0 and RND/CHF geometry in 2.6.0. Stock removal is distinct from full machine collision simulation.</li></ul></div></details>
 <details class="reference-panel"><summary>Language updates retained from 1.9.8</summary><div class="reference-body"><ul><li>FANUC milling adds G74 left tapping, G76 fine boring, G87 back boring and G89 dwell/feed-return boring. G74/G84 Q now produces synchronized tapping pecks. Q shift direction and tapping retract behavior are configurable machine assumptions.</li><li>Native SINUMERIK adds CYCLE85/86/87/89 and extends CYCLE84 to metric right/left and deep tapping, including VARI=1/2, DAM/VRT and balanced final pecks. CYCLE88 remains unsupported.</li><li>Siemens circles can select a block-local plane from two endpoint axes; helical TURN moves retain the modal plane. Pure rapid rotary indexing can retain an active CYCLE800 frame.</li><li>Both Fusion 1001 regression programs reach M30 on <strong>5Ax Table AC</strong>. Tests cover home Z=0 and 500. This verifies those fixtures, not arbitrary CAM output. Missing tool geometry leaves compensation unverified. Out-of-range DC angles are normalized with warnings for backplot compatibility; that does not validate them for a real controller.</li><li>G92.1 zero-valued axis selectors are treated as coordinate preset without physical motion. The model has no manual/G92 shift to cancel. FANUC G53 machine coordinates and configured G28 reference returns were already supported.</li><li>An invalid arc produces a diagnostic and execution can continue to later blocks. Completion and validity are separate result fields; reaching M30 alone does not establish a valid result.</li></ul></div></details>
 <details class="reference-panel"><summary>Visualization and configuration</summary><div class="reference-body"><div class="table-wrap" tabindex="0" role="region" aria-label="Comparison table"><table><thead><tr><th scope="col">Feature</th><th scope="col">CIMCO Edit 8</th><th scope="col">Easy G-Code Plot 2.9.0</th><th scope="col">Assessment</th></tr></thead><tbody><tr><td>Stock contact on G0</td><td>? exact remaining-stock/damage contract</td><td>✅ milling rapid-damage markers and turning remaining-stock intersections</td><td>Present in both Easy modes; no paired accuracy test</td></tr><tr><td>Rotary profile editor and limits</td><td>✅ 4/5-axis setup <span class="source-ref">[C2]</span>; exact limit contract unconfirmed</td><td>✅ Options tab, named copies, optional angular warning limits</td><td>Settings do not establish physical machine equivalence</td></tr><tr><td>Milling 3D toolpath picking</td><td>? exact selection/control contract</td><td>✅ depth-aware line/arc selection; source and playback synchronization</td><td>No new CIMCO binary comparison</td></tr><tr><td>Optional mouse controls</td><td>? exact binding contract</td><td>✅ default Shift+left-click or Cimco Like Picking; click/drag separation</td><td>Easy offers two control modes</td></tr><tr><td>Two-point measurement</td><td>? V8 contract not established here</td><td>✅ fixed milling views and turning; editable coordinates and mm/inch</td><td>Free 3D Measure is not supported</td></tr></tbody></table></div>
 <p>Implementation and regressions: <a href="https://github.com/MaestroFusion360/easy_gcode_plot/blob/main/app/ui/plot/plot_navigation.py">navigation</a>, <a href="https://github.com/MaestroFusion360/easy_gcode_plot/blob/main/app/ui/plot/trace_picking.py">3D picking</a>, <a href="https://github.com/MaestroFusion360/easy_gcode_plot/blob/main/app/ui/plot/ruler.py">Measure</a>, <a href="https://github.com/MaestroFusion360/easy_gcode_plot/blob/main/tests/core/test_rotary_limits.py">rotary limits</a>, <a href="https://github.com/MaestroFusion360/easy_gcode_plot/blob/main/tests/stock/test_turning_stock_collisions.py">turning collisions</a>, <a href="https://github.com/MaestroFusion360/easy_gcode_plot/blob/main/tests/stock/test_milling_stock_gpu.py">milling rapid damage</a>.</p></div></details>
@@ -2902,7 +2902,7 @@ X17.0
     <a
       class="button"
       data-windows-download="cli"
-      href="https://github.com/MaestroFusion360/easy_gcode_plot/releases/download/v2.9.9/easy_gcode_plot_cli.exe"
+      href="https://github.com/MaestroFusion360/easy_gcode_plot/releases/download/v2.9.10/easy_gcode_plot_cli.exe"
       >Download Windows CLI ↗</a
     >
     <a

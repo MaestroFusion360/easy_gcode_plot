@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.9.10 - 2026-12-28
+
+- Add `simulate --verify` to complete stock-removal verification for FANUC milling and turning without opening the GUI. Accept MiniCAD simulation bundles and return structured JSON on stdout, with optional `-o` report export.
+- Include execution completion, interpreter diagnostics, review findings, rapid tool-to-stock contacts and remaining material volume in the report. Bind the results to the NC program and manifest using SHA-256 digests.
+- Run turning verification with the existing axisymmetric stock model and milling verification with the existing OpenGL 4.3 GPU height-field model on an offscreen surface.
+- Distinguish passed, failed and inconclusive verification results through JSON and process exit codes. Report unsupported stock calculations, missing tool geometry and unavailable GPU computation as incomplete checks.
+- Document the verification scope, stock model limitations and automated MiniCAD integration. Package the OpenGL backends with the Windows and Linux CLI builds and add turning, milling GPU and incomplete-verification regression tests.
+
 ## 2.9.9 - 2026-12-19
 
 - Prefer milling for ambiguous FANUC programs in Auto mode and preserve explicit machine selection. Check the mode against 97 sample programs.

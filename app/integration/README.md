@@ -162,3 +162,12 @@ to the running GUI. The active exchange document retains its manifest associatio
 across document switches. Reloading it from disk rereads the manifest stock and
 tool parameters before recalculation. Unsaved editor changes still require the
 normal Save/Discard/Cancel decision before an incoming simulation replaces them.
+
+
+For automation, run a verification without submitting a GUI request:
+
+```text
+easy_gcode_plot_cli.exe simulate output/program.nc --bundle output/simulation.json --verify -o output/simulation-report.json
+```
+
+The CLI returns the same JSON on stdout and in the requested report file. The report binds the result to the NC and manifest SHA-256 digests, records execution diagnostics and review findings, and reports modeled rapid tool/stock contacts and remaining material in mm³. Turning identifies rapid motions that create new contact regions and integrates the axisymmetric material sections. Milling uses the existing OpenGL 4.3 height-field computation in an offscreen context, including its rapid-contact mask. The report specifies the stock model and resolution or accuracy. `completion` is `complete` only when NC execution and stock replay finish. `verdict` is `passed`, `failed`, or `inconclusive`; the exit code is zero only for `passed`. Missing tools, unsupported stock features, or an unavailable GPU produce an incomplete result. A GUI playback acknowledgement continues to carry no completion information. The modeled checks do not establish holder, fixture, chuck or machine clearance, and they do not compare the remaining stock against a target CAD part.

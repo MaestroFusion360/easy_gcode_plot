@@ -1,5 +1,7 @@
 """GPU removal, replay and the visible closed stock boundary."""
 
+import hashlib
+import json
 from pathlib import Path
 
 import numpy as np
@@ -8,6 +10,7 @@ from OpenGL import GL
 from PyQt6.QtGui import QImage, QMatrix4x4, QVector3D
 from PyQt6.QtOpenGL import QOpenGLFramebufferObject, QOpenGLFramebufferObjectFormat
 
+from app.cli import main
 from app.gcode.execution.program import execute_program
 from app.gcode.kernel import TraceMotion, execute
 from app.gcode.stock import MillingStockSpec, MillingStockTimeline
@@ -244,3 +247,52 @@ require(process.argv[1])
     frame = publish(gpu_stock, timeline, len(result.motions))
     assert frame.height[0, 0] == -10
     assert frame.height[frame.ny // 2, frame.nx // 2] == -3
+
+
+@pytest.mark.usefixtures("stock_gl_context")
+@pytest.mark.parametrize("rapid", [False, True])
+def test_cli_verification_uses_actual_gpu_stock(tmp_path, capsys, rapid):
+    program = tmp_path / "program.nc"
+    code = "G0" if rapid else "G1"
+    program.write_text(
+        f"G21 G17 G90 G54\nT1 M6\nS1000 M3\nG0 X-5 Y-5 Z5\nG0 X3 Y3\n{code} Z-1 F100\nG1 X7 F100\nG0 Z5\nM30\n",
+        encoding="ascii",
+    )
+    manifest = tmp_path / "simulation.json"
+    manifest.write_text(
+        json.dumps(
+            {
+                "version": 2,
+                "units": "mm",
+                "dialect": "fanuc_mill",
+                "nc": program.name,
+                "stock": {"xmin": 0, "xmax": 10, "ymin": 0, "ymax": 10, "zmin": -2, "zmax": 0},
+                "coordinates": {"wcs": "G54", "x": 0, "y": 0, "z": 0},
+                "tools": [
+                    {
+                        "number": 1,
+                        "name": "Mill",
+                        "h": 1,
+                        "d": 1,
+                        "type": "mill_flat",
+                        "diameter": 2,
+                        "length": 20,
+                        "fluteLength": 10,
+                        "bodyLength": 10,
+                        "shankDiameter": 2,
+                        "cornerRadius": 0,
+                    }
+                ],
+                "sha256": {program.name: hashlib.sha256(program.read_bytes()).hexdigest()},
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert main(["simulate", str(program), "--bundle", str(manifest), "--verify"]) == (2 if rapid else 0)
+    report = json.loads(capsys.readouterr().out)
+    assert report["completion"] == "complete"
+    assert report["stock"]["model"] == "gpu_milling_heightfield"
+    assert report["stock"]["initialVolumeMm3"] == pytest.approx(200, rel=0.01)
+    assert 0 < report["stock"]["remainingVolumeMm3"] < 200
+    assert report["collisions"]["status"] == ("detected" if rapid else "clear")
+    assert report["verdict"] == ("failed" if rapid else "passed")

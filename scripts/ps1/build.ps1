@@ -59,6 +59,8 @@ try {
         '--exclude-module', 'PySide2',
         '--exclude-module', 'PyQt5',
         '--collect-submodules', 'app.gcode.export',
+        '--collect-submodules', 'OpenGL.platform',
+        '--collect-submodules', 'OpenGL.arrays',
         '--hidden-import', 'app.gcode.kernel.frontend._native_parser',
         '--hidden-import', 'app.tools._native_discovery',
         '--hidden-import', 'app.gcode.stock._native_turning_collision',
@@ -76,7 +78,7 @@ try {
         exit 0
     }
 
-    & $python @arguments --collect-submodules OpenGL.platform --collect-submodules OpenGL.arrays `
+    & $python @arguments `
         --name easy_gcode_plot --windowed (Join-Path $projectRoot 'main.py')
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     Write-ExeChecksum -ExeName 'easy_gcode_plot.exe'
