@@ -53,6 +53,37 @@ def load(tmp_path, data):
     return read_bundle(path)
 
 
+@pytest.mark.parametrize("fields", [{}, {"z": 4}, {"fz": 0.06}, {"z": 4, "fz": 0.06}])
+def test_optional_milling_data(tmp_path, fields):
+    data = payload(tmp_path)
+    original = load(tmp_path, data).tools["T1"]
+    data["tools"][0].update(fields)
+    assert load(tmp_path, data).tools["T1"] == {**original, **fields}
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"z": True},
+        {"z": 0},
+        {"z": 1.5},
+        {"z": "4"},
+        {"fz": False},
+        {"fz": 0},
+        {"fz": -1},
+        {"fz": "0.06"},
+        {"fz": float("inf")},
+        {"fz": float("nan")},
+        {"unknown": 1},
+    ],
+)
+def test_invalid_milling_data(tmp_path, fields):
+    data = payload(tmp_path)
+    data["tools"][0].update(fields)
+    with pytest.raises(ValueError):
+        load(tmp_path, data)
+
+
 def test_thread_profile_normalization_preview_and_program_assignment(tmp_path):
     app = QApplication.instance() or QApplication([])
     data = payload(tmp_path)

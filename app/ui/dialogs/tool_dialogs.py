@@ -2,11 +2,12 @@
 
 import csv
 import json
+import math
 from pathlib import Path
 
-from PyQt6.QtCore import QT_TRANSLATE_NOOP, QCoreApplication, QSignalBlocker
-from PyQt6.QtGui import QIcon
-from PyQt6.QtWidgets import QButtonGroup, QComboBox, QDialog, QDoubleSpinBox, QMessageBox
+from PyQt6.QtCore import QT_TRANSLATE_NOOP, QCoreApplication, QRegularExpression, QSignalBlocker
+from PyQt6.QtGui import QIcon, QRegularExpressionValidator
+from PyQt6.QtWidgets import QButtonGroup, QComboBox, QDialog, QDoubleSpinBox, QLineEdit, QMessageBox
 
 from app.tools.definitions import (
     AUTO_TIP_ORIENTATIONS,
@@ -519,6 +520,13 @@ class _MillingToolEditor(QDialog):
             self.tipAngle: self.ui.tipAngleLabel,
         }
         self._add_thread_mill_fields(spec)
+        self.z = QLineEdit(str(spec.get("z") or ""), self)
+        self.fz = QLineEdit(str(spec.get("fz") or ""), self)
+        self.z.setValidator(QRegularExpressionValidator(QRegularExpression("[1-9][0-9]*|"), self.z))
+        self.fz.setValidator(QRegularExpressionValidator(QRegularExpression("[0-9]*[.,]?[0-9]*"), self.fz))
+        form = self.ui.formLayout
+        form.insertRow(form.rowCount() - 1, "z", self.z)
+        form.insertRow(form.rowCount() - 1, "fz, mm/tooth", self.fz)
         self.inches.toggled.connect(self._set_units)
         self.buttonBox.accepted.connect(self.validateAndAccept)
         self.buttonBox.rejected.connect(self.reject)
@@ -665,6 +673,11 @@ class _MillingToolEditor(QDialog):
                 QCoreApplication.translate("ToolLibraryDialog", "T code must be T1-T99."),
             )
             return
+        try:
+            self._milling_data()
+        except ValueError:
+            QMessageBox.warning(self, self.windowTitle(), "z: 1, 2, ...    fz > 0")
+            return
         if self.diameter.value() <= 0.0 or self.length.value() <= 0.0:
             QMessageBox.warning(
                 self,
@@ -733,11 +746,24 @@ class _MillingToolEditor(QDialog):
             spec["taperAngle"] = self.chamferAngle.value()
         elif tool_type == "drill":
             spec["tipAngle"] = self.tipAngle.value()
+        spec.update(self._milling_data())
         self._physical_tool_extras(spec, tool_type)
         description = " ".join(self.description.text().split())
         if description:
             spec["description"] = description
         return key, spec
+
+    def _milling_data(self):
+        data = {}
+        if self.z.text().strip():
+            data["z"] = int(self.z.text())
+            if data["z"] <= 0:
+                raise ValueError
+        if self.fz.text().strip():
+            data["fz"] = float(self.fz.text().replace(",", "."))
+            if not math.isfinite(data["fz"]) or data["fz"] <= 0:
+                raise ValueError
+        return data
 
     def _physical_tool_extras(self, spec, tool_type):
         if tool_type == "thread_mill":

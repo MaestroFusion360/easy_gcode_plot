@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.9.11 - 2026-12-31
+
+- Add support for optional tooth count (`z`) and maximum feed per tooth (`fz`, mm/tooth) when loading and editing milling tools.
+
 ## 2.9.10 - 2026-12-28
 
 - Add `simulate --verify` to complete stock-removal verification for FANUC milling and turning without opening the GUI. Accept MiniCAD simulation bundles and return structured JSON on stdout, with optional `-o` report export.

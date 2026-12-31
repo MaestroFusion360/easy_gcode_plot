@@ -355,6 +355,20 @@ def normalized_program_milling_tools(raw):
     return _normalized_milling_tools(raw, program=True)
 
 
+def _normalize_milling_data(raw_spec, spec):
+    z = raw_spec.get("z")
+    fz = raw_spec.get("fz")
+    if z is not None:
+        if isinstance(z, bool) or not isinstance(z, int) or z <= 0:
+            return False
+        spec["z"] = z
+    if fz is not None:
+        if isinstance(fz, bool) or not isinstance(fz, (int, float)) or fz <= 0 or not math.isfinite(fz):
+            return False
+        spec["fz"] = fz
+    return True
+
+
 def _normalized_milling_tools(raw, *, program):
     raw = _tool_records(raw)
 
@@ -380,6 +394,8 @@ def _normalized_milling_tools(raw, *, program):
         length = spec["length"]
 
         if not _normalize_milling_extras(raw_spec, spec, tool_type, diameter, length):
+            continue
+        if not _normalize_milling_data(raw_spec, spec):
             continue
         description = raw_spec.get("description")
         if isinstance(description, str) and description.strip():

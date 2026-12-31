@@ -350,7 +350,7 @@ def strict_bundle_geometry(spec):
     required |= extras.get(spec["type"], set())
     if not required <= spec.keys():
         raise ValueError("Incomplete bundle tool geometry")
-    if spec.keys() - required - {"number", "name", "h", "d"}:
+    if spec.keys() - required - {"number", "name", "h", "d", "z", "fz"}:
         raise ValueError("Unexpected bundle tool fields")
     _explicit_bundle_dimensions(spec, required)
     geometry = milling_geometry(spec)
@@ -359,7 +359,20 @@ def strict_bundle_geometry(spec):
     if spec["type"] in {"face_mill", "slot_mill"} and spec["shankDiameter"] >= spec["diameter"]:
         raise ValueError("Head diameter must exceed shank diameter")
     _validate_bundle_profile(spec)
+    geometry.update(_bundle_milling_data(spec))
     return geometry
+
+
+def _bundle_milling_data(spec):
+    if "z" in spec:
+        z = spec["z"]
+        if isinstance(z, bool) or not isinstance(z, int) or z <= 0:
+            raise ValueError("Invalid bundle tooth count: z")
+    if "fz" in spec:
+        fz = spec["fz"]
+        if isinstance(fz, bool) or not isinstance(fz, (int, float)) or fz <= 0 or not math.isfinite(fz):
+            raise ValueError("Invalid bundle feed per tooth: fz")
+    return {key: spec[key] for key in ("z", "fz") if key in spec}
 
 
 def _explicit_bundle_dimensions(spec, required):
