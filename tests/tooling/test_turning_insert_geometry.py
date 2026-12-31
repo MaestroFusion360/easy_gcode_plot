@@ -102,6 +102,12 @@ def test_each_insert_family_has_eight_distinct_rigid_plate_rotations(tool_type):
     signatures = {tuple((round(x, 8), round(z, 8)) for x, z in polygon) for polygon in polygons}
     assert len(signatures) == 8
 
+    # Axial diamond traces touch the arc, while diagonal traces use a virtual corner.
+    if tool_type == "diamond_35":
+        axial = polygons[5:]
+        for polygon in axial[1:]:
+            assert [math.hypot(*p) for p in polygon] == pytest.approx([math.hypot(*p) for p in axial[0]])
+        polygons = polygons[:5]
     radial_signatures = [sorted(round(math.hypot(x, z), 8) for x, z in polygon) for polygon in polygons]
     assert all(signature == radial_signatures[0] for signature in radial_signatures[1:])
 
@@ -274,7 +280,7 @@ def test_diamond_35_id_p1_is_horizontal_mirror_of_p2():
 
 @pytest.mark.parametrize(
     ("tool_type", "orientation", "expected_angle"),
-    [("diamond_35", 7, 180.0), ("diamond_35", 6, 90.0), ("diamond_35", 7, 180.0)],
+    [("diamond_35", 7, 180.0), ("diamond_35", 6, 90.0), ("diamond_35", 8, 270.0)],
 )
 def test_diamond35_cardinal_auto_trace_directions_are_exact(tool_type, orientation, expected_angle):
     points = turning_tool_polygon(
@@ -283,6 +289,12 @@ def test_diamond35_cardinal_auto_trace_directions_are_exact(tool_type, orientati
 
     assert points is not None
     assert _trace_direction_angle(points) == pytest.approx(expected_angle)
+    assert min(math.hypot(x, z) for x, z in points) < 1e-9
+    # The tangent ends of the active arc must straddle the trace symmetrically.
+    axis = 1 if orientation == 7 else 0
+    tip = [point for point in points if abs(point[axis]) < 0.4]
+    offsets = [point[1 - axis] for point in tip]
+    assert min(offsets) == pytest.approx(-max(offsets))
 
 
 @pytest.mark.parametrize(("orientation", "body_sign"), [(8, 1), (6, -1)])

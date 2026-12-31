@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.9.12 - 2026-12-31
+
+- Fix the alignment of 35° turning inserts in the Tool Library and stock removal simulation so P6, P7 and P8 trace points sit at the midpoint of the rounded cutting edge.
+
 ## 2.9.11 - 2026-12-31
 
 - Add support for optional tooth count (`z`) and maximum feed per tooth (`fz`, mm/tooth) when loading and editing milling tools.

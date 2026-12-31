@@ -250,7 +250,7 @@ def rounded_polygon(
         high = max(start, end)
         for quarter_turn in range(-8, 9):
             angle = quarter_turn * math.pi * 0.5
-            if low + EPS < angle < high - EPS:
+            if low + EPS < angle < high - EPS and all(abs(angle - a) > EPS for a in angles):
                 angles.append(angle)
         angles = sorted(set(angles), reverse=end < start)
         rounded.extend(
@@ -374,7 +374,7 @@ def thread_cutting_profile(spec: dict[str, object]) -> tuple[tuple[float, float]
 
 
 _MIRRORED_DIAMOND_35_ORIENTATIONS = {("id", 1), ("od", 4)}
-_DIAMOND_35_ID_SCREEN_ANGLES = {6: 90.0, 7: 180.0, 8: 270.0}
+_DIAMOND_35_CARDINAL_ANGLES = {6: 90.0, 7: 180.0, 8: 270.0}
 
 
 def _round_insert_polygon(spec: dict[str, object]) -> tuple[tuple[float, float], ...]:
@@ -399,7 +399,7 @@ def _round_insert_polygon(spec: dict[str, object]) -> tuple[tuple[float, float],
 def _canonical_insert_polygon(
     spec: dict[str, object], tool_type: str, internal: bool
 ) -> tuple[tuple[float, float], ...]:
-    """Build the insert outline in its canonical (P2 internal / P3 external) orientation."""
+    """Build the insert in P2/P3 or directly in its axial orientation."""
     insert_angle, edge_angle = INSERT_GEOMETRY[tool_type]
     nose = positive_float(spec, "noseRadius")
     default_length = 16.0 if tool_type == "diamond_35" else 12.0
@@ -411,11 +411,17 @@ def _canonical_insert_polygon(
         sharp = stock_triangle_points(length, edge_angle, internal=internal)
     else:
         sharp = stock_insert_points(length, insert_angle, edge_angle, internal=internal)
+    orientation = tip_orientation(spec, 2 if internal else 3)
+    target_center = (-nose if internal else nose, nose)
+    if tool_type == "diamond_35" and orientation in _DIAMOND_35_CARDINAL_ANGLES:
+        # Align the sharp diagonal before rounding. The diagonal trace offset
+        # of P2/P3 would otherwise skew the axis of the rounded insert.
+        sharp = _align_trace_direction(sharp, 180.0)
+        target_center = (0.0, nose)
     if nose <= EPS:
         return sharp
     rounded = rounded_polygon(sharp, nose)
     nose_center = tip_fillet_center(sharp, nose)
-    target_center = (-nose if internal else nose, nose)
     shift_x = target_center[0] - nose_center[0]
     shift_z = target_center[1] - nose_center[1]
     return tuple((x_value + shift_x, z_value + shift_z) for x_value, z_value in rounded)
@@ -439,10 +445,8 @@ def _orient_insert_polygon(
         if (application, orientation) in _MIRRORED_DIAMOND_35_ORIENTATIONS:
             # P1/P4 are the screen-horizontal mirrors of the accepted P2/P3 geometry.
             return tuple((x, -z) for x, z in reversed(canonical))
-        if application == "od" and orientation == 7:
-            return _align_trace_direction(canonical, 180.0)
-        if application == "id" and orientation in _DIAMOND_35_ID_SCREEN_ANGLES:
-            return _align_trace_direction(canonical, _DIAMOND_35_ID_SCREEN_ANGLES[orientation])
+        if orientation in _DIAMOND_35_CARDINAL_ANGLES:
+            return _rotate_polygon(canonical, 180.0 - _DIAMOND_35_CARDINAL_ANGLES[orientation])
     rotation = ORIENTATION_SCREEN_ANGLES[orientation] - ORIENTATION_SCREEN_ANGLES[expected_orientation]
     return _rotate_polygon(canonical, rotation)
 
